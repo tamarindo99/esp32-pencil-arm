@@ -15,7 +15,8 @@ All notable changes to this project are documented here. The format is based on
   commanded tight enough to stall and overheat.
 - `arm.py`: serial server that keeps the board from resetting between commands,
   auto-detects the serial port on macOS, Windows and Linux, and works as a command-line
-  client.
+  client. It only forwards lines that match the firmware's command grammar and drops the
+  connection otherwise, so a web page can't drive the arm through the browser.
 - `draw.py`: inverse kinematics, a radial straight line and a circle in one continuous
   run with minimum-jerk timing and backlash-aware lead-ins; calibration flags.
 - Hardware-free tests of the drawing math; CI on macOS, Windows and Linux plus firmware

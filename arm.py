@@ -18,11 +18,26 @@ Pins: 18 base, 19 shoulder, 21 elbow, 22 claw.
 from __future__ import annotations
 
 import os
+import re
 import socket
 import sys
 import time
 
 BAUD = 115200
+
+# Exactly the firmware's command grammar. The server drops a connection on the first line
+# that doesn't match, so a web page can't drive the arm by POSTing to 127.0.0.1 (an HTTP
+# request's first line, e.g. "POST / HTTP/1.1", never matches, so its body is never read).
+_NUM = r"\d{1,3}(?:\.\d+)?"
+VALID_CMD = re.compile(
+    rf"^(?:M(?: \d{{1,2}}:{_NUM})+|V \d{{1,3}}|D(?: \d{{1,2}})?|P|B|A {_NUM} {_NUM} {_NUM}|R \d{{1,3}})$"
+)
+
+
+def is_valid_command(cmd: str) -> bool:
+    return bool(VALID_CMD.match(cmd))
+
+
 ADDR = ("127.0.0.1", int(os.environ.get("ARM_TCP_PORT", "47265")))
 
 # USB-to-serial chips found on ESP32 dev boards: CP210x, CH340/CH9102, FTDI, ESP32-S2/S3 native.
@@ -93,6 +108,11 @@ def serve(port: str | None = None) -> None:
                 cmd = cmd.strip()
                 if not cmd:
                     continue
+                if not is_valid_command(cmd):
+                    print(f"rejected {cmd[:60]!r}; closing connection", flush=True)
+                    f.write("ERR invalid command\n")
+                    f.flush()
+                    break
                 s.write((cmd + "\n").encode())
                 reply = _read_reply(s, 120)
                 print(f"{cmd} -> {reply}", flush=True)
