@@ -1,0 +1,40 @@
+name: Bug report
+description: Something doesn't work (install, flashing, the server, or the drawing)
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Commands you ran and their full output
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS, Windows, Linux, Other]
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Board, USB chip and servos
+      placeholder: "ESP32-WROOM-32 DevKit, CP2102, 4x SG90"
+  - type: input
+    id: flags
+    attributes:
+      label: draw.py flags (for drawing problems)
+      placeholder: "--H 7 --L1 10 --L2 16 --kbase 1.0 --touch 55 165"
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo of the drawing (with a ruler beside it, if you can)
+      description: Drag an image in here.
