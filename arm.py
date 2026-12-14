@@ -30,12 +30,18 @@ BAUD = 115200
 # request's first line, e.g. "POST / HTTP/1.1", never matches, so its body is never read).
 _NUM = r"\d{1,3}(?:\.\d+)?"
 VALID_CMD = re.compile(
-    rf"^(?:M(?: \d{{1,2}}:{_NUM})+|V \d{{1,3}}|D(?: \d{{1,2}})?|P|B|A {_NUM} {_NUM} {_NUM}|R \d{{1,3}})$"
+    rf"^(?:M(?: \d{{1,2}}:{_NUM})+|V \d{{1,3}}|D(?: \d{{1,2}})?|P|B"
+    rf"|A \d{{1,4}} {_NUM} {_NUM} {_NUM}|R \d{{1,3}})$"
 )
 
 
 def is_valid_command(cmd: str) -> bool:
     return bool(VALID_CMD.match(cmd))
+
+
+QUICK_TIMEOUT = 2.0  # s; A, B, D, P, V are answered within milliseconds
+PROBE_AFTER = 3.0  # s of silence during an M or R before checking the port still receives
+MOVE_TIMEOUT = 600.0  # s; the longest possible R (6000 samples x 100 ms) fits easily
 
 
 ADDR = ("127.0.0.1", int(os.environ.get("ARM_TCP_PORT", "47265")))
@@ -78,20 +84,64 @@ def _read_reply(s, timeout: float) -> str:
     return "ERR timeout"
 
 
-def serve(port: str | None = None) -> None:
+def _open_board(port: str):
     import serial
 
-    port = port or find_port()
     s = serial.Serial(port, BAUD, timeout=0.2)
     # The board may be rebooting because we just opened the port. Don't accept clients
     # until it actually answers a command.
     for _ in range(10):
         s.write(b"P\n")
         if _read_reply(s, 1.0).startswith("OK"):
-            break
-    else:
-        sys.exit(f"Board on {port} is not answering. Is arm_serial flashed? Is the port in use?")
+            s.reset_input_buffer()
+            return s
+    sys.exit(f"Board on {port} is not answering. Is arm_serial flashed? Is the port in use?")
+
+
+def exchange(s, cmd: str, reopen):
+    """Send one command and return (reply, serial handle to use from now on).
+
+    On macOS with a CP2102, servo motion sometimes leaves the open port deaf: the board
+    still receives and executes commands, but its replies never arrive, until the port is
+    reopened (which doesn't reset the board: the servos stay powered). So:
+    - a quick command with no reply within QUICK_TIMEOUT returns "ERR timeout" on a fresh
+      handle; the client resends it (every command but R is safe to resend);
+    - an M or R that's silent for PROBE_AFTER gets a fresh handle and a queued P. The board
+      reads that P only once the move has finished, and answers with the same
+      "OK <angles>" line the move would have sent, so a lost move reply is recovered.
+    """
+    # Drop anything left over from an earlier command whose reply came too late, so it
+    # can't be taken as the answer to this one.
     s.reset_input_buffer()
+    s.write((cmd + "\n").encode())
+    if cmd[0] not in "MR":
+        reply = _read_reply(s, QUICK_TIMEOUT)
+        if reply == "ERR timeout":
+            s = reopen(s)
+        return reply, s
+    reply = _read_reply(s, PROBE_AFTER)
+    if reply != "ERR timeout":
+        return reply, s
+    s = reopen(s)
+    s.write(b"P\n")
+    reply = _read_reply(s, MOVE_TIMEOUT)
+    # If the move's own reply got through after all, the P's answer follows immediately.
+    _read_reply(s, 0.3)
+    if reply == "ERR timeout":
+        s = reopen(s)
+    return reply, s
+
+
+def serve(port: str | None = None) -> None:
+    import serial
+
+    def reopen(old):
+        print("reopening the serial port", flush=True)
+        old.close()
+        return serial.Serial(port, BAUD, timeout=0.2)
+
+    port = port or find_port()
+    s = _open_board(port)
 
     srv = socket.socket()
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -113,8 +163,7 @@ def serve(port: str | None = None) -> None:
                     f.write("ERR invalid command\n")
                     f.flush()
                     break
-                s.write((cmd + "\n").encode())
-                reply = _read_reply(s, 120)
+                reply, s = exchange(s, cmd, reopen)
                 print(f"{cmd} -> {reply}", flush=True)
                 f.write(reply + "\n")
                 f.flush()

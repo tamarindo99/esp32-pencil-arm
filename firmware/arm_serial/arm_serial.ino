@@ -10,7 +10,8 @@
 //   D [pin]                           detach one servo, or all if no pin (servos go limp)
 //   P                                 print current angles ("(off)" = not powered)
 //   B                                 clear trajectory buffer
-//   A <base> <shoulder> <elbow>       append one trajectory sample (degrees, floats)
+//   A <i> <base> <shoulder> <elbow>   set trajectory sample i (0 <= i <= count; degrees,
+//                                     floats); count becomes i+1. Re-sending is harmless.
 //   R <ms>                            glide to sample 0, then play all samples <ms> apart
 //                                     (constant-rate playback = smooth motion, no
 //                                     per-point serial round-trips)
@@ -50,6 +51,11 @@ void printAngles() {
   Serial.println();
 }
 
+// Microseconds, not write(degrees): ~0.1 degree resolution instead of whole degrees.
+void writeServo(int i) {
+  servos[i].writeMicroseconds(MIN_US + (int)lround(cur[i] * (MAX_US - MIN_US) / 180.0f));
+}
+
 void moveTo(float target[NUM], bool want[NUM]) {
   float start[NUM];
   float maxDelta = 0;
@@ -65,15 +71,22 @@ void moveTo(float target[NUM], bool want[NUM]) {
     start[i] = cur[i];
     maxDelta = max(maxDelta, fabsf(target[i] - cur[i]));
   }
-  int steps = max(1, (int)ceilf(maxDelta));
-  for (int s = 1; s <= steps; s++) {
-    float t = (float)s / steps;
+  // Same duration as before (msPerDeg per degree of the largest move), but sampled once per
+  // servo frame (20 ms) with fractional angles and a minimum-jerk profile: the arm eases in
+  // and out instead of stepping 1 degree at a time at constant speed and stopping dead.
+  const uint32_t FRAME_MS = 20;
+  int frames = max(1, (int)ceilf(maxDelta * msPerDeg / FRAME_MS));
+  uint32_t t0 = millis();
+  for (int k = 1; k <= frames; k++) {
+    float u = (float)k / frames;
+    float sigma = u * u * u * (10 - 15 * u + 6 * u * u);
     for (int i = 0; i < NUM; i++) {
       if (!want[i]) continue;
-      cur[i] = start[i] + (target[i] - start[i]) * t;
-      servos[i].writeMicroseconds(MIN_US + (int)lround(cur[i] * (MAX_US - MIN_US) / 180.0f));
+      cur[i] = start[i] + (target[i] - start[i]) * sigma;
+      writeServo(i);
     }
-    delay(msPerDeg);
+    int32_t wait = (int32_t)(t0 + (uint32_t)k * FRAME_MS - millis());
+    if (wait > 0) delay(wait);
   }
 }
 
@@ -121,14 +134,22 @@ void handle(String line) {
     trajLen = 0;
     Serial.println("OK cleared");
   } else if (cmd == 'A') {
-    if (trajLen >= TRAJ_MAX) { Serial.println("ERR buffer full"); return; }
-    float v[3];
-    if (sscanf(rest.c_str(), "%f %f %f", &v[0], &v[1], &v[2]) != 3) { Serial.println("ERR bad sample"); return; }
-    for (int j = 0; j < 3; j++) {
-      if (v[j] < 0 || v[j] > 180) { Serial.println("ERR angle out of range"); return; }
-      traj[trajLen][j] = v[j];
+    // "A <i> <b> <s> <e>" writes slot i (i <= trajLen) and makes it the last one, so a
+    // sender whose reply got lost can send the same line again without duplicating it.
+    float f[4];
+    char extra;
+    if (sscanf(rest.c_str(), "%f %f %f %f %c", &f[0], &f[1], &f[2], &f[3], &extra) != 4) {
+      Serial.println("ERR bad sample");
+      return;
     }
-    trajLen++;
+    int idx = (int)f[0];
+    if (idx != f[0] || idx < 0 || idx > trajLen) { Serial.println("ERR bad index"); return; }
+    if (idx >= TRAJ_MAX) { Serial.println("ERR buffer full"); return; }
+    for (int j = 0; j < 3; j++) {
+      if (f[j + 1] < 0 || f[j + 1] > 180) { Serial.println("ERR angle out of range"); return; }
+    }
+    for (int j = 0; j < 3; j++) traj[idx][j] = f[j + 1];
+    trajLen = idx + 1;
     Serial.printf("OK %d\n", trajLen);
   } else if (cmd == 'R') {
     int ms = constrain(rest.toInt(), 5, 200);
@@ -144,7 +165,7 @@ void handle(String line) {
       if (wait > 0) delay(wait);  // yields to RTOS; no watchdog risk on long drawings
       for (int j = 0; j < 3; j++) {
         cur[j] = traj[k][j];
-        servos[j].writeMicroseconds(MIN_US + (int)lround(cur[j] * (MAX_US - MIN_US) / 180.0f));
+        writeServo(j);
       }
     }
     printAngles();

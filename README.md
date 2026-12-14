@@ -196,8 +196,11 @@ uv run draw.py --dry     # preview only: prints the plan and joint ranges, doesn
 uv run draw.py           # stands up, draws the line, then the circle, then parks upright
 ```
 
-The drawing takes about 25 seconds: a 5 cm straight line pointing away from the base,
-then a circle 4 cm across beside it.
+A run takes about 30 seconds (most of it uploading the path; the drawing itself is about
+10 s): a 3 cm straight line pointing away from the base, then a circle 3 cm across beside
+it, both 7.6–11 cm from the base. Options: `--speed` (pencil speed in cm/s, default 3),
+`--slack` (servo play compensated, degrees, default 0.75), `--press` (how far below the
+paper the pencil aims, cm, default 0.2).
 
 ### Move joints by hand
 
@@ -214,8 +217,9 @@ uv run arm.py "D"                             # power everything off (the arm go
 
 ## Calibrate for your arm
 
-`draw.py` needs to know the arm's shape. The defaults (`--H 7 --L1 10 --L2 16 --touch 55
-165`) fit the reference arm. For yours:
+`draw.py` needs to know the arm's shape. The defaults (`--H 7.5 --L1 6 --L2 13.5 --touch
+55 165`) are the reference arm's measured dimensions. Wrong lengths put the drawing in the
+wrong place and distort the circle, so measure yours:
 
 1. **Find a touching pose.** Put the pencil in the claw. With the base at 90, lower the
    arm in small steps until the tip just touches the paper:
@@ -226,13 +230,14 @@ uv run arm.py "D"                             # power everything off (the arm go
    ```
    Note the shoulder and elbow angles: that's `--touch SHOULDER ELBOW`.
 2. **Measure, in cm:**
-   - `--H`: height of the shoulder pivot screw above the paper
+   - `--H`: height of the shoulder pivot screw above the paper (shoulder-to-base-top plus
+     the base's own height)
    - `--L1`: shoulder pivot screw → elbow pivot screw
-   - `--L2`: elbow pivot screw → pencil tip, in a straight line
+   - `--L2`: elbow pivot screw → **pencil tip** (not the claw tip), in a straight line
 3. **Preview, then draw:**
    ```bash
-   uv run draw.py --H 7.5 --L1 10 --L2 15.5 --touch 55 165 --dry
-   uv run draw.py --H 7.5 --L1 10 --L2 15.5 --touch 55 165
+   uv run draw.py --H 7.5 --L1 6 --L2 14 --touch 55 165 --dry
+   uv run draw.py --H 7.5 --L1 6 --L2 14 --touch 55 165
    ```
 4. **Fine-tune from the result:**
 
@@ -242,7 +247,10 @@ uv run arm.py "D"                             # power everything off (the arm go
    | Circle narrower side-to-side | raise `--kbase` (e.g. 1.05) |
    | Line/circle faint or broken at the far end (away from the base) | `--L2` is too short: increase by 0.3–0.5 |
    | Pencil digs in or arm strains at the far end | `--L2` is too long: reduce by 0.3–0.5 |
-   | Faint everywhere | use a touch pose 1–2° further down (`--touch 54 167`) |
+   | Faint everywhere | raise `--press` (e.g. 0.3), or use a touch pose 1–2° further down (`--touch 54 167`) |
+   | Pencil chatters / drags | lower `--press` (e.g. 0.15) |
+   | Circle has flat sides, square-ish | raise `--slack` by 0.25 |
+   | Little hooks where the circle turns | lower `--slack` by 0.25 |
    | `servo out of range` / `unreachable` | measurements don't fit the touch pose; re-measure |
 
 ## How it works
@@ -264,17 +272,33 @@ From above, the base angle is `90 + kbase·atan2(y, x)`.
 **Accuracy measures:**
 - **Straight line by construction.** The line points straight away from the base, so the
   base servo never moves while it's drawn. From above it can't curve, whatever errors the
-  measurements have.
+  measurements have. It's drawn inward, toward the base: the run-up happens out beyond
+  its far end, where the arm has room, and at the near end the pencil only needs to lift
+  4 mm straight up. That's what lets the drawing sit close to the base, where the elbow is
+  nearly fully folded. The circle starts on its far side for the same reason.
 - **One smooth trajectory.** The whole drawing is sampled every 20 ms (the servo's own
   update rate), uploaded to the ESP32 and played back by its clock. There's no
   stop-start between points and no USB timing jitter.
 - **Minimum-jerk timing.** Every segment starts and ends with zero velocity and zero
-  acceleration, so the arm doesn't wobble.
+  acceleration, so the arm doesn't wobble. The firmware's own moves (`M`: standing up,
+  the glide to the start, parking) use the same ease-in/ease-out profile, updated every
+  20 ms with fractional angles.
+- **Not too slow.** An SG90 ignores changes smaller than its dead band (about 5–10 µs of
+  pulse width, roughly 0.5–1°). Drawn slowly (1.2 cm/s), each joint creeps only 1–2 µs per
+  sample, so it sticks and then jumps. The shoulder and elbow jump at different moments,
+  which makes the pencil bob up and down. At the default 3 cm/s the servos keep turning
+  smoothly. Speed changes only the timing, never the shape.
 - **Backlash handling.** Each stroke begins in the air, already moving in the drawing
   direction, so the slack in the servo gears is taken up before the pencil lands. The
   circle overlaps its start by 20° so it closes cleanly.
-- **Light constant pressure.** The pencil aims 0.4 cm below the paper; the arm's
-  flexibility turns that into steady contact.
+- **Slack compensation.** Around a circle every joint reverses direction, and an SG90
+  then stalls until its gear play and dead band are used up, which gives flat sides and
+  a square-ish circle. Each joint is commanded `slack/2` further in its direction of
+  travel, and the offset swings over 60 ms at each reversal. Too much gives little hooks.
+  0 gave flat sides and 1.5° gave hooks on the reference arm; 0.75° drew a round circle.
+- **Light constant pressure.** The pencil aims 0.2 cm below the paper; the arm's
+  flexibility turns that into steady contact. At 0.4 cm the friction made the pencil
+  stick and slip (chatter).
 
 **Limits.** SG90 servos have about 1° of slack and dead zone, which is roughly 2 mm at the
 pencil tip. That sets the floor on precision: expect "clearly a circle", not
@@ -292,7 +316,7 @@ compass-perfect.
 | `D [pin]` | Power off one servo, or all of them |
 | `P` | Report angles (`(off)` = not powered) |
 | `B` | Clear the trajectory buffer |
-| `A <base> <shoulder> <elbow>` | Add one trajectory sample (max 6000) |
+| `A <i> <base> <shoulder> <elbow>` | Set trajectory sample `i` (0 ≤ `i` ≤ current count, max 6000); the count becomes `i+1`. Sending the same line again is harmless, so a sample whose reply got lost can just be resent. |
 | `R <ms>` | Glide to the first sample, then play all samples `<ms>` apart |
 
 You can use any serial terminal (Arduino IDE Serial Monitor, PuTTY, `screen`) instead of
@@ -309,6 +333,8 @@ You can use any serial terminal (Arduino IDE Serial Monitor, PuTTY, `screen`) in
 | Upload fails: port busy / `Resource busy` | Stop `arm.py serve` first. |
 | Upload hangs at `Connecting....` | Hold **BOOT** on the board until writing starts. |
 | Arm goes limp after a while | The ESP32 reset: USB unplugged, or a servo stall drew too much current. Use a separate 5 V supply and share ground. |
+| Server prints `reopening the serial port` | Normal during a drawing: any `M`/`R` that's silent for 3 s gets a fresh port handle and a queued `P`, which the board answers once the move is done. Seen on macOS with the CP2102: during or just after servo motion, the open port sometimes stops delivering the board's replies while commands still get through. Reopening fixes it without resetting the board, and `draw.py` resends anything safe to resend (never `R`). If it happens on quick commands a lot, keep the servo wiring away from the USB cable and plug the board straight into the computer, not through a hub. |
+| Pencil chatters or bobs up and down while drawing | Servo dead band at low speed. Keep `--speed` at 3 or more. |
 | Compile error `xtensa_config.h: No such file` | The ESP32 core install is incomplete (often from two installs at once). Run `arduino-cli core uninstall esp32:esp32` then install again. |
 | Claw servo gets hot | It's squeezing too hard. Open it (`M 22:110`) and use a thicker pencil; don't go below 40°. |
 
