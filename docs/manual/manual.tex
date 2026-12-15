@@ -1,0 +1,1792 @@
+% ============================================================================
+%  esp32-pencil-arm : Technical Manual
+%  Build:  tectonic docs/manual/manual.tex      (or: xelatex manual.tex, twice)
+%  Engine: XeLaTeX (fontspec). Fonts: Libertinus Serif/Math, Fira Sans, Fira Mono.
+% ============================================================================
+\documentclass[11pt,a4paper,oneside,openany]{book}
+
+% ---------------------------------------------------------------- page & fonts
+\usepackage[a4paper,left=25mm,right=25mm,top=27mm,bottom=27mm,headsep=9mm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath}
+\usepackage{libertinus}
+\usepackage[scale=0.9]{FiraSans}
+\usepackage[scale=0.82]{FiraMono}
+\usepackage{microtype}
+\linespread{1.08}
+\setlength{\parskip}{0.55em}
+\setlength{\parindent}{0pt}
+
+% ---------------------------------------------------------------- palette
+% A pencil-and-paper palette: graphite lead, yellow pencil lacquer, red
+% marking pencil, oxidised brass/verdigris, eraser pink, drafting paper.
+\usepackage[table]{xcolor}
+\definecolor{graphite}{HTML}{2E2B28}   % text, rules
+\definecolor{lead}{HTML}{5B5650}       % secondary text
+\definecolor{ochre}{HTML}{C98F1E}      % pencil lacquer: primary accent
+\definecolor{ochredeep}{HTML}{8A5E0C}  % readable ochre for text
+\definecolor{vermilion}{HTML}{B8432A}  % red pencil: warnings
+\definecolor{verdigris}{HTML}{3F6F5E}  % oxidised brass: tips, "try it"
+\definecolor{eraser}{HTML}{E9B2A4}     % eraser pink: analogies
+\definecolor{paper}{HTML}{F7F2E7}      % box backgrounds
+\definecolor{paperdeep}{HTML}{EEE5D3}  % table stripes, code
+\definecolor{rule}{HTML}{C9BEA9}       % hairlines
+\definecolor{brass}{HTML}{9C7A3C}
+\color{graphite}
+
+% ---------------------------------------------------------------- packages
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,decorations.pathmorphing,
+  decorations.markings,angles,quotes,fit,backgrounds,patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={The Pencil Arm: Technical Manual},
+  pdfsubject={esp32-pencil-arm}, colorlinks=true, linkcolor=ochredeep, urlcolor=verdigris}
+
+\captionsetup{font={small,sf},labelfont={bf,color=ochredeep},labelsep=quad,
+  justification=raggedright,singlelinecheck=false}
+
+% ---------------------------------------------------------------- headings
+\titleformat{\chapter}[display]
+  {\sffamily\color{graphite}}
+  {\begin{tikzpicture}[baseline]
+     \node[anchor=base west,inner sep=0,font=\sffamily\bfseries\fontsize{54}{54}\selectfont,
+       text=ochre] {\thechapter};
+     \draw[ochre,line width=1.2pt] (0,-0.35) -- (\linewidth,-0.35);
+   \end{tikzpicture}}
+  {6pt}
+  {\fontsize{26}{30}\selectfont\bfseries}
+  [\vspace{2pt}]
+\titleformat{name=\chapter,numberless}[display]
+  {\sffamily\color{graphite}}
+  {\begin{tikzpicture}\draw[ochre,line width=1.2pt] (0,0) -- (\linewidth,0);\end{tikzpicture}}
+  {4pt}{\fontsize{26}{30}\selectfont\bfseries}
+\titlespacing*{\chapter}{0pt}{-12pt}{22pt}
+
+\titleformat{\section}
+  {\sffamily\Large\bfseries\color{graphite}}
+  {\color{ochre}\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\sffamily\large\bfseries\color{lead}}
+  {\color{ochre}\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}[runin]
+  {\sffamily\bfseries\color{graphite}}{}{0pt}{}[\enspace]
+\titlespacing*{\section}{0pt}{1.6em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.35em}
+
+\titleformat{\part}[display]
+  {\thispagestyle{empty}\sffamily\centering}
+  {\fontsize{16}{16}\selectfont\color{ochredeep}\textsc{Part}\\[6pt]
+   \fontsize{96}{96}\selectfont\bfseries\color{ochre}\thepart}
+  {18pt}
+  {\fontsize{30}{34}\selectfont\bfseries\color{graphite}}
+
+% ---------------------------------------------------------------- TOC
+\titlecontents{part}[0pt]{\addvspace{14pt}\sffamily\bfseries\color{ochredeep}}
+  {\MakeUppercase{Part~\thecontentslabel}\quad}{}{\hfill}
+\titlecontents{chapter}[2.2em]{\addvspace{6pt}\sffamily\bfseries\color{graphite}}
+  {\contentslabel[\color{ochre}\thecontentslabel]{2.2em}}{}
+  {\titlerule*[0.6pc]{\color{rule}.}\contentspage}
+\titlecontents{section}[4.6em]{\small\color{lead}}
+  {\contentslabel[\thecontentslabel]{2.4em}}{}
+  {\titlerule*[0.6pc]{\color{rule}.}\contentspage}
+\setcounter{tocdepth}{1}
+
+% ---------------------------------------------------------------- header/footer
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\sffamily\small\color{lead}\leftmark}
+\fancyhead[R]{\sffamily\small\color{ochredeep}\textbf{\thepage}}
+\renewcommand{\headrule}{\color{rule}\hrule height 0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[R]{\sffamily\small\color{ochredeep}\textbf{\thepage}}}
+
+% ---------------------------------------------------------------- lists
+\setlist{itemsep=2pt,topsep=3pt}
+\setlist[itemize]{label={\color{ochre}\small$\blacktriangleright$}}
+\newlist{steps}{enumerate}{1}
+\setlist[steps]{label={\protect\stepbadge{\arabic*}},leftmargin=2.2em,itemsep=6pt,topsep=6pt}
+\newcommand{\stepbadge}[1]{\tikz[baseline=(n.base)]\node[circle,fill=ochre,text=white,
+  inner sep=0pt,minimum size=1.35em,font=\sffamily\bfseries\footnotesize](n){#1};}
+
+% ---------------------------------------------------------------- inline helpers
+\newcommand{\code}[1]{\texttt{\color{graphite}#1}}
+\newcommand{\file}[1]{\texttt{\color{ochredeep}#1}}
+\newcommand{\key}[1]{\tikz[baseline=(k.base)]\node[draw=rule,fill=paper,rounded corners=1.5pt,
+  inner sep=2pt,font=\sffamily\footnotesize](k){#1};}
+\newcommand{\term}[1]{\textbf{\color{graphite}#1}}
+\newcommand{\unit}[2]{#1\,#2}
+
+% ---------------------------------------------------------------- callout boxes
+\newcommand{\badge}[2]{\tikz[baseline=-0.65ex]\node[circle,fill=#1,text=white,inner sep=0pt,
+  minimum size=1.25em,font=\sffamily\bfseries\scriptsize]{#2};}
+
+\tcbset{callout/.style={enhanced,breakable,arc=0pt,outer arc=0pt,boxrule=0pt,
+  left=12pt,right=10pt,top=5pt,bottom=6pt,before skip=10pt,after skip=10pt,
+  fonttitle=\sffamily\bfseries\small,attach title to upper,
+  after title={\par\smallskip}}}
+
+\newtcolorbox{inshort}{callout,colback=paper,borderline west={3.5pt}{0pt}{ochre},
+  coltitle=ochredeep,title={\badge{ochre}{1}\enspace IN ONE SENTENCE}}
+\newtcolorbox{why}{callout,colback=paper,borderline west={3.5pt}{0pt}{verdigris},
+  coltitle=verdigris,title={\badge{verdigris}{?}\enspace WHY IT IS DONE THIS WAY}}
+\newtcolorbox{careful}{callout,colback=vermilion!7!paper,borderline west={3.5pt}{0pt}{vermilion},
+  coltitle=vermilion,title={\badge{vermilion}{!}\enspace CAREFUL}}
+\newtcolorbox{analogy}{callout,colback=eraser!22!white,borderline west={3.5pt}{0pt}{eraser!80!graphite},
+  coltitle=eraser!45!graphite,title={\badge{eraser!80!graphite}{$\approx$}\enspace THINK OF IT LIKE THIS}}
+\newtcolorbox{seeit}{callout,colback=verdigris!7!white,borderline west={3.5pt}{0pt}{verdigris},
+  coltitle=verdigris,title={\badge{verdigris}{\checkmark}\enspace YOU SHOULD NOW SEE}}
+\newtcolorbox{numbers}[1][NUMBERS WORTH KNOWING]{enhanced,breakable,arc=2pt,boxrule=0.6pt,
+  colframe=ochre,colback=white,left=10pt,right=10pt,top=6pt,bottom=6pt,
+  fonttitle=\sffamily\bfseries\small,colbacktitle=ochre,coltitle=white,title={#1},
+  before skip=10pt,after skip=10pt}
+
+% ---------------------------------------------------------------- code
+\lstdefinestyle{base}{basicstyle=\ttfamily\small\color{graphite},columns=fullflexible,
+  keepspaces=true,showstringspaces=false,upquote=true,breaklines=true,
+  breakindent=1.5em,postbreak={\mbox{$\hookrightarrow$\space}},
+  commentstyle=\color{lead}\itshape,stringstyle=\color{verdigris},
+  keywordstyle=\color{vermilion}\bfseries,numberstyle=\tiny\color{rule}}
+\lstdefinestyle{py}{style=base,language=Python,
+  morekeywords={self,True,False,None},
+  emph={min_jerk,angles,compensate,upload,layout,build,claw_gripping,_exchange,exchange,
+    is_valid_command,writeServo,moveTo,handle},
+  emphstyle=\color{ochredeep}\bfseries}
+\lstdefinestyle{cpp}{style=base,language=C++,morekeywords={uint32_t,int32_t,uint8_t,String}}
+\lstdefinestyle{sh}{style=base,
+  moredelim=[l][\color{lead}\itshape]{\#\ },
+  literate={\$}{{\textcolor{ochre}{\$}}}1}
+
+\newtcblisting{terminal}[1][]{enhanced,listing only,arc=2pt,boxrule=0pt,
+  colback=paperdeep!70!white,borderline west={2pt}{0pt}{ochre},
+  left=8pt,right=6pt,top=3pt,bottom=3pt,before skip=8pt,after skip=8pt,
+  listing options={style=sh},
+  overlay={\node[anchor=north east,font=\sffamily\scriptsize\color{brass},inner sep=3pt]
+    at (frame.north east){#1};}}
+\newtcblisting{pycode}[1][]{enhanced,listing only,arc=2pt,boxrule=0pt,
+  colback=paper,borderline west={2pt}{0pt}{verdigris},left=8pt,right=6pt,top=3pt,bottom=3pt,
+  before skip=8pt,after skip=8pt,listing options={style=py},
+  overlay={\node[anchor=north east,font=\sffamily\scriptsize\color{verdigris},inner sep=3pt]
+    at (frame.north east){#1};}}
+\newtcblisting{ccode}[1][]{enhanced,listing only,arc=2pt,boxrule=0pt,
+  colback=paper,borderline west={2pt}{0pt}{brass},left=8pt,right=6pt,top=3pt,bottom=3pt,
+  before skip=8pt,after skip=8pt,listing options={style=cpp},
+  overlay={\node[anchor=north east,font=\sffamily\scriptsize\color{brass},inner sep=3pt]
+    at (frame.north east){#1};}}
+
+% ---------------------------------------------------------------- tables
+\renewcommand{\arraystretch}{1.28}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\thead}[1]{\sffamily\bfseries\small\color{graphite}#1}
+\newcommand{\striped}{\rowcolors{2}{paper}{white}}
+
+% ---------------------------------------------------------------- tikz styles
+\tikzset{
+  box/.style={draw=graphite,line width=0.7pt,fill=white,rounded corners=2pt,
+    align=center,font=\sffamily\small,inner sep=5pt},
+  accentbox/.style={box,fill=paper,draw=ochre,line width=1pt},
+  flow/.style={-{Stealth[length=2.4mm]},line width=0.9pt,color=graphite},
+  lbl/.style={font=\sffamily\scriptsize,color=lead,align=center},
+  dim/.style={{Bar[width=2mm]Stealth[length=1.6mm]}-{Stealth[length=1.6mm]Bar[width=2mm]},
+    line width=0.45pt,color=brass},
+  link/.style={line width=3.2pt,color=graphite,line cap=round},
+  joint/.style={circle,fill=white,draw=graphite,line width=1.1pt,inner sep=0pt,minimum size=7pt},
+  pencilmark/.style={color=graphite,line width=1.1pt,
+    decorate,decoration={random steps,segment length=2.2pt,amplitude=0.22pt}},
+}
+
+% ============================================================================
+\begin{document}
+\frontmatter
+
+% ---------------------------------------------------------------- title page
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[paper] (current page.south west) rectangle (current page.north east);
+  % drafting grid
+  \begin{scope}[shift={(current page.south west)}]
+    \foreach \x in {0,0.5,...,21} \draw[ochre!14,line width=0.25pt] (\x,0) -- (\x,29.7);
+    \foreach \y in {0,0.5,...,29.7} \draw[ochre!14,line width=0.25pt] (0,\y) -- (21,\y);
+    \foreach \x in {0,2.5,...,21} \draw[ochre!28,line width=0.4pt] (\x,0) -- (\x,29.7);
+    \foreach \y in {0,2.5,...,29.7} \draw[ochre!28,line width=0.4pt] (0,\y) -- (21,\y);
+  \end{scope}
+  % lacquer band
+  \fill[ochre] ([yshift=-3.1cm]current page.north west) rectangle ([yshift=-3.5cm]current page.north east);
+  \fill[graphite] ([yshift=-3.5cm]current page.north west) rectangle ([yshift=-3.62cm]current page.north east);
+
+  % the arm, side view, at the touch pose (to scale: 1 cm = 0.62 cm)
+  \begin{scope}[shift={($(current page.south west)+(3.2,5.6)$)},scale=0.62]
+    \draw[graphite,line width=1pt] (-3,0) -- (17,0);
+    \fill[graphite!10] (-3,0) rectangle (17,-0.35);
+    \node[font=\sffamily\scriptsize,text=lead,anchor=north west] at (-3,-0.45) {paper};
+    \filldraw[fill=white,draw=graphite,line width=1pt,rounded corners=2pt] (-1.6,0) rectangle (1.6,2.2);
+    \filldraw[fill=white,draw=graphite,line width=1pt] (-0.7,2.2) rectangle (0.7,7.5);
+    \coordinate (S) at (0,7.5);
+    \coordinate (E) at ($(S)+(55:6)$);
+    \coordinate (T) at ($(E)+(-66.87:13.5)$);
+    \draw[link] (S) -- (E);
+    \draw[link] (E) -- ($(E)+(-66.87:11.2)$);
+    % pencil
+    \draw[ochre,line width=5pt] ($(E)+(-66.87:9.6)$) -- ($(E)+(-66.87:12.6)$);
+    \draw[graphite,line width=1.2pt] ($(E)+(-66.87:12.6)$) -- (T);
+    \node[joint] at (S) {};
+    \node[joint] at (E) {};
+    \draw[dim] (-2.4,0) -- node[left,font=\sffamily\scriptsize,text=brass]{H} (-2.4,7.5);
+    \node[font=\sffamily\scriptsize,text=brass,above left] at ($(S)!0.5!(E)$) {L1};
+    \node[font=\sffamily\scriptsize,text=brass,above right] at ($(E)!0.45!(T)$) {L2};
+  \end{scope}
+  % what it draws (plan view, sketchy pencil)
+  \begin{scope}[shift={($(current page.south east)+(-6.2,4.6)$)},scale=0.95]
+    \draw[pencilmark] (0,-1.6) -- (0,1.6);
+    \draw[pencilmark] (2.4,0) circle[radius=1.5];
+    \node[font=\sffamily\scriptsize,text=lead] at (1.2,-2.35) {3\,cm line \quad 3\,cm circle};
+  \end{scope}
+\end{tikzpicture}
+
+\vspace*{0.1cm}
+{\sffamily\small\color{ochredeep}\textbf{TECHNICAL MANUAL}\quad\color{lead}esp32-pencil-arm\quad
+ v0.1.0 + unreleased changes}
+
+\vspace{3.6cm}
+{\sffamily\bfseries\fontsize{58}{58}\selectfont\color{graphite} The Pencil\\[4pt] Arm}
+
+\vspace{0.7cm}
+\begin{minipage}{0.78\textwidth}
+\sffamily\Large\color{lead}
+How to build, run, tune and understand a four-servo ESP32 robot arm that holds a pencil
+and draws a straight line and a circle in one smooth run.
+\end{minipage}
+
+\vfill
+\end{titlepage}
+
+% ---------------------------------------------------------------- how to read
+\chapter*{How to read this manual}
+\addcontentsline{toc}{chapter}{How to read this manual}
+
+This manual explains one small project completely: the hardware, the three programs, the
+maths, and every number in the code and where it comes from. You don't have to read all of it.
+Pick the path that matches what you want right now:
+
+\medskip
+\begin{tikzpicture}[node distance=4mm]
+  \node[accentbox,text width=4.3cm,minimum height=2.6cm,anchor=north west] (a) at (0,0)
+    {\textbf{\large I want it to draw}\\[4pt]\small Read \textbf{Part I}, chapters 1--7,
+     in order. Every step says what you should see afterwards.};
+  \node[box,text width=4.3cm,minimum height=2.6cm,right=of a] (b)
+    {\textbf{\large I want to know why}\\[4pt]\small Read \textbf{Part II}. Each idea is
+     built up from a picture, then the formula, then the code.};
+  \node[box,text width=4.3cm,minimum height=2.6cm,right=of b] (c)
+    {\textbf{\large I need to look it up}\\[4pt]\small Go to \textbf{Part III}: commands,
+     options, troubleshooting, tests, glossary.};
+\end{tikzpicture}
+
+\section*{The five kinds of box}
+
+The same five boxes are used all the way through, and each one always means the same thing.
+
+\begin{inshort}
+The whole idea of a chapter or section in one line. If you read nothing else, read these.
+\end{inshort}
+\begin{analogy}
+An everyday comparison that makes a technical idea feel familiar.
+\end{analogy}
+\begin{why}
+The reason behind a design decision, usually something that went wrong on the real arm and
+how it was fixed. Skip these if you only want it to work.
+\end{why}
+\begin{careful}
+Something that can damage a part, hurt fingers, or waste an hour. Don't skip these.
+\end{careful}
+\begin{seeit}
+What you should observe after a step. If you see something different, stop and look in
+Chapter~\ref{ch:trouble}.
+\end{seeit}
+
+\section*{Typographic conventions}
+
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\code{M 19:80} & Text you type, or text a program prints. \\
+\file{draw.py} & A file in the project. \\
+\term{dead band} & A term that is defined in the Glossary (Appendix~\ref{app:glossary}). \\
+\key{BOOT} & A physical button. \\
+cm, °, ms & Lengths are in centimetres, angles in degrees, times in milliseconds,
+unless stated otherwise. Every angle you send to a servo is between 0° and 180°. \\
+\end{tabularx}
+
+\begin{terminal}[terminal]
+$ uv run draw.py --dry      # a line starting with $ is a shell command; don't type the $
+\end{terminal}
+
+\medskip
+{\small\color{lead} This manual describes the working tree as of 14 December 2026:
+release 0.1.0 plus the changes listed under \emph{Unreleased} in \file{CHANGELOG.md}.
+The numbers quoted were produced by running the code, not by hand. The few exceptions
+are marked as measurements from the reference arm.}
+
+\tableofcontents
+
+\mainmatter
+% ============================================================================
+\part{Get it drawing}
+% ============================================================================
+
+\chapter{The big picture}\label{ch:big}
+
+\begin{inshort}
+Your computer works out every pencil position in advance, sends the whole list to the ESP32,
+and the ESP32 plays it back to the servos fifty times a second.
+\end{inshort}
+
+\section{Three programs, one chain}
+
+Three programs work together. Each one has a single job:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=9mm and 11mm]
+  \node[accentbox,text width=2.5cm,minimum height=1.6cm] (draw)
+    {\textbf{draw.py}\\[2pt]\scriptsize or \texttt{arm.py "M\,..."}};
+  \node[box,text width=2.3cm,minimum height=1.6cm,right=of draw] (srv) {\textbf{arm.py serve}};
+  \node[box,text width=2.3cm,minimum height=1.6cm,right=of srv] (esp)
+    {\textbf{ESP32}\\[2pt]\scriptsize arm\_serial firmware};
+  \node[box,text width=1.6cm,minimum height=1.6cm,right=of esp,fill=graphite,text=paper] (srv4)
+    {\textbf{4 servos}};
+  \draw[flow] (draw) -- node[above,lbl]{TCP} node[below,lbl]{127.0.0.1\\:47265} (srv);
+  \draw[flow] (srv) -- node[above,lbl]{USB serial} node[below,lbl]{115200\\baud} (esp);
+  \draw[flow] (esp) -- node[above,lbl]{PWM} node[below,lbl]{50\,Hz} (srv4);
+  \node[lbl,below=3mm of draw,text width=2.8cm] {plans the drawing:\\inverse kinematics};
+  \node[lbl,below=3mm of srv,text width=2.6cm] {keeps the USB port\\open, filters commands};
+  \node[lbl,below=3mm of esp,text width=2.6cm] {stores the path,\\plays it on a clock};
+  \node[lbl,below=3mm of srv4,text width=2cm] {move the\\pencil};
+  \begin{scope}[on background layer]
+    \node[fit=(draw)(srv),fill=paper,inner sep=4mm,rounded corners=3pt,
+      label={[lbl,anchor=south west]north west:\textbf{your computer}}] {};
+    \node[fit=(esp)(srv4),fill=ochre!10,inner sep=4mm,rounded corners=3pt,
+      label={[lbl,anchor=south west]north west:\textbf{on the desk}}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{The chain from your keyboard to the pencil. Commands go left to right; every command
+gets exactly one reply line (\texttt{OK\,...} or \texttt{ERR\,...}) back along the same path.}
+\label{fig:chain}
+\end{figure}
+
+\begin{center}
+\striped
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}l l Y@{}}
+\toprule
+\rowcolor{white}\thead{Program} & \thead{Runs on} & \thead{Its job, in plain words} \\
+\midrule
+\file{firmware/arm\_serial} & ESP32 & Listens for short text commands on USB. Moves servos
+smoothly. Can store up to 6000 positions and replay them exactly 20\,ms apart. \\
+\file{arm.py} & computer & Holds the USB port open forever (\code{serve}) and passes
+commands through. Also a tiny command-line client for moving joints by hand. \\
+\file{draw.py} & computer & Turns ``a line and a circle'' into 515 sets of joint angles,
+uploads them, and presses play. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{analogy}
+A \textbf{player piano}. \file{draw.py} punches the paper roll (the list of positions).
+\file{arm.py serve} is the delivery van that carries the roll to the piano. The ESP32 is the
+piano: once the roll is loaded, it plays at a perfectly steady tempo, no matter how busy your
+laptop is.
+\end{analogy}
+
+\section{Why the computer doesn't steer the arm live}
+
+A laptop is a poor metronome. USB delivers data in bursts, and the operating system can
+pause any program for tens of milliseconds at random. If the laptop sent each position at the
+moment it was needed, the pencil would hesitate and jerk. So the laptop does all the thinking
+\emph{before} anything moves, and the ESP32, which does nothing else, keeps time.
+
+\section{Why there is a server at all}
+
+\begin{why}
+On most ESP32 boards, \textbf{opening} the USB serial port resets the chip. (Two USB control
+lines, DTR and RTS, are wired to the chip's reset and boot pins.) A reset cuts the servo
+signals, and the arm drops. If every command opened the port, every command would drop the arm.
+So \code{arm.py serve} opens the port \emph{once} and keeps it open; everything else talks to
+the server over a local network socket, which never touches the USB port.
+\end{why}
+
+\section{What a full drawing looks like}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[yscale=-0.56,xscale=1]
+  \def\L{0} \def\R{10.5}
+  \node[accentbox,minimum width=2.6cm] at (\L,-0.9) {\textbf{draw.py}};
+  \node[box,minimum width=3.4cm,fill=graphite,text=paper] at (\R,-0.9) {\textbf{ESP32} (via arm.py serve)};
+  \draw[rule,line width=1pt,dashed] (\L,0) -- (\L,13.2);
+  \draw[rule,line width=1pt,dashed] (\R,0) -- (\R,13.2);
+  \newcommand{\msg}[4]{% y, command, reply, note
+    \draw[flow] (\L,#1) -- node[above,font=\ttfamily\small,text=graphite]{#2} (\R,#1);
+    \draw[-{Stealth[length=2mm]},verdigris,line width=0.6pt] (\R,#1+0.55) --
+      node[below,font=\ttfamily\scriptsize,text=verdigris]{#3} (\L,#1+0.55);
+    \node[lbl,anchor=west,text width=3.2cm] at (\R+0.35,#1+0.2) {#4};}
+  \msg{0.6}{P}{OK 18:90 19:90 21:90 22:45}{1. Is the claw gripping? If not, stop.}
+  \msg{2.6}{V 20 \enspace M 18:90 19:90 21:90}{OK 18:90 ...}{2. Stand upright.}
+  \msg{4.6}{B}{OK cleared}{3. Empty the buffer.}
+  \msg{6.6}{A 0 ... \enspace\dots\enspace A 514 ...}{OK 1 \dots\ OK 515}{4. Upload 515 samples, one line each (most of the 30\,s).}
+  \msg{8.6}{V 25 \enspace R 20}{OK 18:.. 19:.. 21:..}{5. Glide to sample 0, then play: 10.3\,s.}
+  \msg{10.6}{V 20 \enspace M 18:90 19:90 21:90}{OK ...}{6. Park upright. Done.}
+\end{tikzpicture}
+\caption{The conversation during \code{uv run draw.py}. Black arrows are commands, green arrows
+the single reply each one gets. The reply to \code{R} only arrives when the drawing has finished.}
+\label{fig:sequence}
+\end{figure}
+
+\begin{numbers}
+\begin{tabularx}{\linewidth}{@{}l Y l Y@{}}
+\textbf{515} & samples in the default drawing & \textbf{20\,ms} & between samples (= one servo frame) \\
+\textbf{10.3\,s} & of actual drawing & \textbf{$\approx$30\,s} & total run, mostly uploading \\
+\textbf{3\,cm} & line length, and circle diameter & \textbf{7.6--11\,cm} & distance of the drawing from the base \\
+\textbf{3\,cm/s} & pencil speed while drawing & \textbf{0.2\,cm} & how far ``below'' the paper the pencil aims \\
+\end{tabularx}
+\end{numbers}
+
+% ----------------------------------------------------------------------------
+\chapter{Parts and safety}\label{ch:parts}
+
+\begin{inshort}
+Four cheap hobby servos, an ESP32 and a separate 5\,V supply. The supply is not optional.
+\end{inshort}
+
+\section{What you need}
+
+\begin{center}
+\striped
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{3.6cm} Y@{}}
+\toprule
+\rowcolor{white}\thead{Part} & \thead{Notes} \\
+\midrule
+ESP32 dev board & Tested: ESP32-WROOM-32 DevKit with a CP2102 USB chip. A screw-terminal
+expansion board makes wiring much easier. \\
+4 × hobby servos & SG90 / MG90S class: 5\,V, 50\,Hz signal, pulse width 500--2400\,µs. \\
+4-DOF desktop arm & A turning base, a shoulder, an elbow, and a claw that holds the pencil.
+Any similar 3D-printed kit works. \\
+5\,V supply, \textbf{≥\,2\,A} & Powers the servos. Four stalled servos can draw more than 2\,A;
+a USB port gives 0.5\,A. \\
+USB data cable & Some cables only carry power. If no port appears, try another cable first. \\
+Pencil + paper & Wrap the pencil in a little tape: it grips better (see the claw rule below). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Four safety rules}
+
+\begin{careful}
+\textbf{1. Never squeeze the pencil harder than 40°.} A hobby servo cannot feel force. If you
+command the claw to a closed angle smaller than the pencil, it pushes forever, heats up and
+burns out (on the reference arm, 30° stalled on a pencil and overheated). The firmware
+\emph{raises} any claw angle below 40° to 40° (\code{GRIP\_MIN}). If 40° does not hold the
+pencil, make the pencil thicker with tape. Do not lower the limit.
+\end{careful}
+
+\begin{careful}
+\textbf{2. The first move after a reset is a jump.} A servo can't report where it is, so the
+first command after power-up snaps it straight to the target at full speed. Keep your hands
+away from the arm when you send the first command.
+\end{careful}
+
+\begin{careful}
+\textbf{3. Power servos from the 5\,V supply, never from the ESP32.} Connect the supply's
+ground (−) to an ESP32 GND pin as well. Without that shared ground the servo signal has no
+reference and the servos twitch or ignore commands.
+\end{careful}
+
+\begin{careful}
+\textbf{4. Never put 5\,V on an ESP32 GPIO pin.} ESP32 pins are 3.3\,V. Only the servo's
+\emph{signal} wire goes to a GPIO pin.
+\end{careful}
+
+% ----------------------------------------------------------------------------
+\chapter{Wiring}\label{ch:wiring}
+
+\begin{inshort}
+Each servo: signal to its own GPIO pin, power to the 5\,V supply, and every ground tied together.
+\end{inshort}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % ESP32
+  \draw[graphite,line width=1pt,fill=graphite!85,rounded corners=3pt] (0,0) rectangle (3.2,5.4);
+  \node[text=paper,font=\sffamily\bfseries] at (1.6,5.0) {ESP32};
+  \foreach \p/\y in {18/4.1,19/3.3,21/2.5,22/1.7} {
+    \fill[ochre] (3.2,\y) circle (2.2pt);
+    \node[text=paper,font=\ttfamily\small,anchor=east] at (3.05,\y) {GPIO \p};
+  }
+  \fill[paper] (3.2,0.7) circle (2.2pt);
+  \node[text=paper,font=\ttfamily\small,anchor=east] at (3.05,0.7) {GND};
+  \node[text=paper!70,font=\sffamily\scriptsize] at (1.0,0.35) {USB to computer};
+  % PSU
+  \draw[graphite,line width=1pt,fill=paper,rounded corners=3pt] (4.6,-2.3) rectangle (8.0,-0.9);
+  \node[font=\sffamily\bfseries\small] at (6.3,-1.35) {5\,V supply, ≥\,2\,A};
+  \node[font=\sffamily\scriptsize,text=vermilion] at (5.3,-1.85) {+ 5\,V};
+  \node[font=\sffamily\scriptsize] at (7.3,-1.85) {− GND};
+  % rails
+  \draw[vermilion,line width=1.3pt] (5.3,-0.9) -- (5.3,5.0);
+  \draw[graphite,line width=1.3pt] (7.3,-0.9) -- (7.3,5.0);
+  \draw[graphite,line width=1.3pt] (3.2,0.7) -- (7.3,0.7);
+  \fill[graphite] (7.3,0.7) circle (2pt);
+  \node[lbl,anchor=north] at (4.25,0.65) {shared ground!};
+  % servos
+  \foreach \p/\y/\n in {18/4.1/base,19/3.3/shoulder,21/2.5/elbow,22/1.7/claw} {
+    \draw[ochre,line width=1.3pt] (3.2,\y) -- (9.2,\y);
+    \draw[vermilion,line width=1.3pt] (5.3,\y+0.2) -- (9.2,\y+0.2);
+    \draw[graphite,line width=1.3pt] (7.3,\y-0.2) -- (9.2,\y-0.2);
+    \fill[vermilion] (5.3,\y+0.2) circle (1.8pt);
+    \fill[graphite] (7.3,\y-0.2) circle (1.8pt);
+    \draw[graphite,line width=0.8pt,fill=white,rounded corners=2pt] (9.2,\y-0.32) rectangle (11.4,\y+0.32);
+    \node[font=\sffamily\small] at (10.3,\y) {\n};
+  }
+  % legend
+  \begin{scope}[shift={(9.2,0.3)}]
+    \draw[ochre,line width=1.3pt] (0,0.4) -- (0.5,0.4) node[right,lbl,text=graphite]{signal (orange/yellow)};
+    \draw[vermilion,line width=1.3pt] (0,0) -- (0.5,0) node[right,lbl,text=graphite]{V+ (red)};
+    \draw[graphite,line width=1.3pt] (0,-0.4) -- (0.5,-0.4) node[right,lbl,text=graphite]{GND (brown/black)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Wiring. Each servo plugs into three things: its own GPIO pin (signal), the 5\,V
+rail, and the ground rail. The ground rail is also joined to an ESP32 GND pin.}
+\label{fig:wiring}
+\end{figure}
+
+\section{Which pin is which joint}
+
+The pin numbers are fixed in the firmware (\code{PINS[] = \{18, 19, 21, 22\}}). The
+``direction'' column is how the reference arm happens to be assembled; yours may differ.
+
+\newcommand{\dial}[4]{% #1 needle angle (servo deg), #2 name, #3 pin, #4 note
+  \begin{tikzpicture}[scale=0.82]
+    \fill[paper] (0,0) -- (0:1.3) arc[start angle=0,end angle=180,radius=1.3] -- cycle;
+    \draw[rule,line width=0.6pt] (0:1.3) arc[start angle=0,end angle=180,radius=1.3];
+    \foreach \a in {0,30,...,180} \draw[rule] (\a:1.15) -- (\a:1.3);
+    \node[font=\tiny\sffamily,text=lead] at (180:1.52) {180};
+    \node[font=\tiny\sffamily,text=lead] at (0:1.45) {0};
+    \node[font=\tiny\sffamily,text=lead] at (90:1.5) {90};
+    \draw[ochre,line width=2pt,-{Stealth[length=2mm]}] (0,0) -- (180-#1:1.05);
+    \fill[graphite] (0,0) circle (2.5pt);
+    \node[font=\sffamily\bfseries\small,anchor=north] at (0,-0.12) {#2 · #3};
+    \node[font=\sffamily\scriptsize,text=lead,anchor=north,text width=3.2cm,align=center]
+      at (0,-0.55) {#4};
+  \end{tikzpicture}}
+\begin{figure}[h]
+\centering
+\dial{90}{Base}{18}{90 = facing the drawing area}\hfill
+\dial{90}{Shoulder}{19}{90 = upright;\\\textbf{lower} leans forward}\hfill
+\dial{165}{Elbow}{21}{\textbf{higher} bends forward and down (165 shown)}\hfill
+\dial{45}{Claw}{22}{\textbf{lower} closes;\\never below 40}
+\caption{The four joints as dials, using the servo's own 0--180 scale. Arrows show a typical angle.}
+\label{fig:dials}
+\end{figure}
+
+\begin{careful}
+If your arm is assembled differently, a joint may turn the opposite way to this table, and
+\file{draw.py} would then drive the pencil into the table instead of onto the paper. Check
+each joint with small hand moves (Section~\ref{sec:hand}) before your first drawing.
+\end{careful}
+
+% ----------------------------------------------------------------------------
+\chapter{Install the software}\label{ch:install}
+
+\begin{inshort}
+Three tools: \textbf{uv} runs the Python side, \textbf{arduino-cli} builds and uploads the
+firmware, and a \textbf{USB driver} if your system lacks one.
+\end{inshort}
+
+\section{macOS}
+\begin{steps}
+\item Install the two tools (needs Homebrew, \url{https://brew.sh}):
+\begin{terminal}[macOS]
+$ brew install uv arduino-cli
+$ git clone https://github.com/tamarindo99/esp32-pencil-arm.git
+$ cd esp32-pencil-arm
+\end{terminal}
+\item Plug in the board. macOS 11 and later already has the CP210x and CH34x drivers.
+\begin{terminal}[macOS]
+$ ls /dev/cu.usb*
+/dev/cu.usbserial-0001
+\end{terminal}
+\end{steps}
+
+\section{Windows (10 / 11, in PowerShell)}
+\begin{steps}
+\item Install uv, arduino-cli and git:
+\begin{terminal}[PowerShell]
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+winget install ArduinoSA.CLI
+winget install Git.Git
+\end{terminal}
+\item \textbf{Close and reopen PowerShell} so the new commands are found, then clone:
+\begin{terminal}[PowerShell]
+git clone https://github.com/tamarindo99/esp32-pencil-arm.git
+cd esp32-pencil-arm
+arduino-cli board list      # note the COM port, e.g. COM3
+\end{terminal}
+\item If no COM port appears under \emph{Device Manager → Ports (COM \& LPT)}, install the driver
+for the chip printed on your board: \textbf{CP2102/CP2104} → Silicon Labs ``CP210x USB to UART
+Bridge VCP''; \textbf{CH340/CH9102} → WCH ``CH341SER''.
+\end{steps}
+
+\section{Linux}
+\begin{terminal}[Linux]
+$ curl -LsSf https://astral.sh/uv/install.sh | sh
+$ curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+$ sudo usermod -aG dialout "$USER"   # serial port access; log out and in again
+\end{terminal}
+
+\section{ESP32 support for arduino-cli (every system)}
+\begin{terminal}[all systems]
+$ arduino-cli config init     # skip if you already have a config
+$ arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+$ arduino-cli core update-index
+$ arduino-cli core install esp32:esp32
+$ arduino-cli lib install ESP32Servo
+\end{terminal}
+
+\begin{careful}
+The ESP32 core is a 1--3\,GB download. Run \textbf{one} install at a time: two at once leave it
+half-installed, which shows up later as \code{xtensa\_config.h: No such file}.
+\end{careful}
+
+Tested with \code{esp32:esp32} 4.0.0, ESP32Servo 6.0.0 and arduino-cli 1.6.0. ESP32Servo is
+only needed by the small \file{servo\_test} sketch; the main firmware doesn't use it
+(Section~\ref{sec:pwm} explains why).
+
+% ----------------------------------------------------------------------------
+\chapter{Flash the firmware}\label{ch:flash}
+
+\begin{inshort}
+Compile \file{firmware/arm\_serial} and upload it to the board's port.
+\end{inshort}
+
+\begin{steps}
+\item \textbf{Stop} \code{arm.py serve} if it is running. Only one program can use the port.
+\item Find the port: \code{arduino-cli board list}.
+\item Compile and upload (replace the port with yours):
+\begin{terminal}[macOS / Linux]
+$ arduino-cli compile --fqbn esp32:esp32:esp32 firmware/arm_serial
+$ arduino-cli upload  --fqbn esp32:esp32:esp32 -p /dev/cu.usbserial-0001 firmware/arm_serial
+\end{terminal}
+\begin{terminal}[Windows]
+arduino-cli compile --fqbn esp32:esp32:esp32 firmware/arm_serial
+arduino-cli upload  --fqbn esp32:esp32:esp32 -p COM3 firmware/arm_serial
+\end{terminal}
+\item If the upload hangs at \code{Connecting....}, hold the board's \key{BOOT} button until
+writing starts.
+\end{steps}
+
+\code{esp32:esp32:esp32} means the generic ``ESP32 Dev Module''. For another board, find its
+name with \code{arduino-cli board listall esp32}.
+
+\begin{seeit}
+After the upload the board restarts and prints \code{READY arm\_serial}. The servos stay limp:
+nothing moves until it receives a command.
+\end{seeit}
+
+\begin{careful}
+Flashing resets the board, and a reset leaves the \textbf{claw unpowered}, so the pencil is
+loose. Grip it again (\code{uv run arm.py "M 22:45"}) before drawing. \file{draw.py} checks
+this and refuses to start otherwise.
+\end{careful}
+
+% ----------------------------------------------------------------------------
+\chapter{Your first drawing}\label{ch:first}
+
+\begin{inshort}
+Terminal 1 runs the server and stays open. Terminal 2 grips the pencil, previews, then draws.
+\end{inshort}
+
+\section{Step by step}
+
+\begin{steps}
+\item \textbf{Terminal 1: start the server.} The first run installs \code{pyserial} by itself.
+\begin{terminal}[terminal 1]
+$ uv run arm.py serve                                 # auto-detects the ESP32
+$ uv run arm.py serve --port /dev/cu.usbserial-0001   # or name it (COM3 on Windows)
+serving /dev/cu.usbserial-0001 on 127.0.0.1:47265  (Ctrl+C to stop)
+\end{terminal}
+Leave it running. It prints every command it passes on, with the reply.
+
+\item \textbf{Terminal 2: open the claw, insert the pencil, close the claw.}
+\begin{terminal}[terminal 2]
+$ uv run arm.py "M 22:110"       # open
+$ uv run arm.py "M 22:45"        # close on the pencil (40 is the tightest allowed)
+\end{terminal}
+
+\item \textbf{Preview} without moving anything:
+\begin{terminal}[terminal 2]
+$ uv run draw.py --dry
+E0=43.1  touch reach=8.7 cm  samples=515  duration=10.3s
+ranges  base 90.4-121.0  shoulder 42.4-65.1  elbow 146.3-176.3
+\end{terminal}
+That says: the drawing is 515 positions long and lasts 10.3\,s; the base will turn between
+90.4° and 121.0°, and so on. If you get an error instead, see Chapter~\ref{ch:calibrate}.
+
+\item \textbf{Draw.} Paper under the arm, hands clear:
+\begin{terminal}[terminal 2]
+$ uv run draw.py
+\end{terminal}
+\end{steps}
+
+\begin{seeit}
+The arm stands up straight, pauses ($\approx$20\,s while the path uploads), then: a 3\,cm
+straight line pointing away from the base, drawn \emph{towards} the base; a lift; a 3\,cm
+circle beside it; and finally it parks upright. Terminal 2 prints \code{done}.
+\end{seeit}
+
+\section{Moving joints by hand}\label{sec:hand}
+
+With the server running, \file{arm.py} sends any command you type. Use this to explore,
+to check joint directions, and to find the calibration pose.
+
+\begin{center}
+\striped
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\small}p{6.6cm} Y@{}}
+\toprule
+\rowcolor{white}\thead{You type (after \texttt{uv run arm.py})} & \thead{What happens} \\
+\midrule
+"P" & Prints current angles. \code{(off)} = that servo isn't powered. \\
+"M 18:90 19:90 21:90" & Stand upright. \\
+"V 25" "M 19:80" "sleep 1" "M 19:90" & Slower; lean the shoulder 10° forward; wait 1\,s; back. \\
+"M 22:110" & Open the claw. \\
+"M 22:45" & Close the claw. \\
+"D" & Power off every servo. \textbf{The arm goes limp and falls.} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+You can give several commands in one call; they run in order. \code{sleep N} is handled by
+\file{arm.py} itself and never reaches the board.
+
+% ----------------------------------------------------------------------------
+\chapter{Calibrate for your arm}\label{ch:calibrate}
+
+\begin{inshort}
+Tell \file{draw.py} three lengths and one pose where the pencil just touches the paper;
+it works out everything else.
+\end{inshort}
+
+The defaults (\code{--H 7.5 --L1 6 --L2 13.5 --touch 55 165}) are the measured dimensions of
+the reference arm. Wrong lengths put the drawing in the wrong place and squash the circle.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.5]
+  \fill[paperdeep] (-3,0) rectangle (16,-0.45);
+  \draw[graphite,line width=0.9pt] (-3,0) -- (16,0);
+  \filldraw[fill=white,draw=graphite,line width=0.9pt,rounded corners=2pt] (-1.6,0) rectangle (1.6,2.2);
+  \filldraw[fill=white,draw=graphite,line width=0.9pt] (-0.7,2.2) rectangle (0.7,7.5);
+  \coordinate (S) at (0,7.5);
+  \coordinate (E) at ($(S)+(55:6)$);
+  \coordinate (T) at ($(E)+(-66.87:13.5)$);
+  \draw[link] (S) -- (E);
+  \draw[link] (E) -- ($(E)+(-66.87:11.2)$);
+  \draw[ochre,line width=4pt] ($(E)+(-66.87:9.6)$) -- ($(E)+(-66.87:12.6)$);
+  \draw[graphite,line width=1.1pt] ($(E)+(-66.87:12.6)$) -- (T);
+  \node[joint] at (S) {}; \node[joint] at (E) {};
+  \fill[vermilion] (T) circle (4pt);
+  % dimensions
+  \draw[dim] (-2.6,0) -- node[left=1pt,font=\sffamily\small,text=brass]{\textbf{H} = 7.5} (-2.6,7.5);
+  \draw[brass,dashed,line width=0.4pt] (-2.8,7.5) -- (S);
+  \draw[dim] ($(S)+(145:0.9)$) -- node[above left=-1pt,font=\sffamily\small,text=brass]{\textbf{L1} = 6} ($(E)+(145:0.9)$);
+  \draw[dim] ($(E)+(23.13:0.9)$) -- node[above right=-2pt,font=\sffamily\small,text=brass]{\textbf{L2} = 13.5} ($(T)+(23.13:0.9)$);
+  \node[lbl,anchor=north west,text width=4.6cm,align=left] at (10.2,-0.7)
+    {\textcolor{vermilion}{$\bullet$} pencil \emph{tip}: L2 ends here,\\ not at the claw's tip};
+  \node[lbl,anchor=south west,align=left] at (-2.2,8.3)
+    {shoulder pivot screw};
+  \node[lbl,anchor=south,align=left] at ($(E)+(0,0.55)$) {elbow pivot screw};
+\end{tikzpicture}
+\caption{The three lengths, in centimetres, drawn to scale at the reference arm's touch pose
+(shoulder 55°, elbow 165°). Measure screw centre to screw centre.}
+\label{fig:measure}
+\end{figure}
+
+\begin{steps}
+\item \textbf{Find a touching pose.} Pencil in the claw, base at 90. Lower the arm in small
+steps until the tip \emph{just} touches the paper:
+\begin{terminal}[terminal 2]
+$ uv run arm.py "M 18:90 19:75 21:145"
+$ uv run arm.py "M 19:65 21:155"
+$ uv run arm.py "M 19:55 21:165"        # ...until it just touches
+\end{terminal}
+The shoulder and elbow angles you end on are \code{--touch SHOULDER ELBOW}.
+\item \textbf{Measure}, in cm, as in Figure~\ref{fig:measure}:
+\textbf{H} = height of the shoulder pivot above the paper;
+\textbf{L1} = shoulder pivot → elbow pivot;
+\textbf{L2} = elbow pivot → \emph{pencil tip}, in a straight line.
+\item \textbf{Preview, then draw} with your numbers:
+\begin{terminal}[terminal 2]
+$ uv run draw.py --H 7.5 --L1 6 --L2 14 --touch 55 165 --dry
+$ uv run draw.py --H 7.5 --L1 6 --L2 14 --touch 55 165
+\end{terminal}
+\item \textbf{Fine-tune from what's on the paper}, using the table below. Change one thing at a time.
+\end{steps}
+
+\begin{center}
+\striped
+\begin{tabularx}{\textwidth}{@{}Y >{\ttfamily\small}p{5.8cm}@{}}
+\toprule
+\rowcolor{white}\thead{What you see on the paper} & \thead{\sffamily Change} \\
+\midrule
+Circle wider side-to-side than front-to-back & lower --kbase (e.g. 0.95) \\
+Circle narrower side-to-side & raise --kbase (e.g. 1.05) \\
+Faint or broken at the far end (away from the base) & --L2 too short: +0.3 to +0.5 \\
+Pencil digs in, or arm strains at the far end & --L2 too long: −0.3 to −0.5 \\
+Faint everywhere & raise --press (0.3), or --touch 54 167 \\
+Pencil chatters or drags & lower --press (0.15) \\
+Circle has flat sides, looks square-ish & raise --slack by 0.25 \\
+Little hooks where the circle turns & lower --slack by 0.25 \\
+\texttt{servo out of range} / \texttt{unreachable} & lengths don't fit the touch pose: re-measure \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{why}
+Why one touch pose is enough: the lengths fix the arm's \emph{shape}, but not where the elbow
+servo's zero sits, nor the angle at which the pencil sits in the claw. One pose that is known
+to be on the paper pins that unknown down. Section~\ref{sec:e0} shows the calculation.
+\end{why}
+
+% ============================================================================
+\part{How it works}
+% ============================================================================
+
+\chapter{Kinematics: from a point to three angles}\label{ch:kin}
+
+\begin{inshort}
+Seen from the side the arm is a triangle (upper arm, forearm, and the line from shoulder to
+pencil tip), so school trigonometry turns ``put the tip \emph{here}'' into joint angles.
+\end{inshort}
+
+\term{Inverse kinematics} answers one question: \emph{which joint angles put the pencil tip
+at this point?} The arm makes that easy by splitting into two independent views:
+\begin{itemize}
+\item \textbf{From above}, only the base matters. It points the arm at the target.
+\item \textbf{From the side}, in the plane the arm now faces, the shoulder and elbow make a
+two-link arm that sets how far out and how high the tip is.
+\end{itemize}
+
+\section{The side view}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.55]
+  \fill[paperdeep] (-2.5,0) rectangle (15,-0.4);
+  \draw[graphite,line width=0.9pt] (-2.5,0) -- (15,0);
+  \coordinate (S) at (0,7.5);
+  \coordinate (E) at ($(S)+(55:6)$);
+  \coordinate (T) at ($(E)+(-66.87:13.5)$);
+  \coordinate (Up) at ($(S)+(0,3)$);
+  \coordinate (Ext) at ($(E)+(55:3)$);
+  \draw[rule,dashed] (S) -- (Up);
+  \draw[rule,dashed] (E) -- (Ext);
+  \draw[rule,dashed] (0,0) -- (S);
+  \draw[verdigris,line width=0.8pt,dashed] (S) -- node[pos=0.55,above right=-2pt,font=\sffamily\small,text=verdigris]{$d$} (T);
+  \draw[link] (S) -- (E) -- (T);
+  \node[joint] at (S) {}; \node[joint] at (E) {};
+  \fill[vermilion] (T) circle (4pt);
+  \pic[draw=ochre,line width=1pt,angle radius=1.6cm,"$a_1$",angle eccentricity=1.25,font=\small]
+    {angle=E--S--Up};
+  \pic[draw=ochre,line width=1pt,angle radius=1.1cm,"$b$",angle eccentricity=1.4,font=\small]
+    {angle=T--E--Ext};
+  \node[font=\sffamily\small,above left] at ($(S)!0.5!(E)$) {$L_1$};
+  \node[font=\sffamily\small,above right] at ($(E)!0.5!(T)$) {$L_2$};
+  \node[font=\sffamily\small,left] at (S) {shoulder};
+  \node[font=\sffamily\small,above] at (E) {elbow};
+  \node[font=\sffamily\small,below right] at (T) {tip};
+  \draw[dim] (-1.6,0) -- node[left,font=\small]{$H$} (-1.6,7.5);
+  \draw[dim] (0,-1.1) -- node[below,font=\small]{reach $r$} (T|-0,-1.1);
+\end{tikzpicture}
+\caption{Side view at the reference touch pose, to scale. $a_1$ is how far the upper arm
+leans from vertical; $b$ is how far the forearm bends away from the upper arm's direction.}
+\label{fig:side}
+\end{figure}
+
+The servo angles map onto these geometric angles very simply (the minus signs come from the
+direction each servo is mounted, Figure~\ref{fig:dials}):
+\[
+a_1 = 90° - \text{shoulder°}, \qquad b = \text{elbow°} - E_0 .
+\]
+$E_0$ is the elbow servo reading at which the forearm would point straight along the upper
+arm. It is unknown until calibrated (Section~\ref{sec:e0}).
+
+\subsection{Forward: angles → tip}
+Walk from the shoulder along the upper arm, then along the forearm, and add up the pieces:
+\[
+\boxed{\;r = L_1\sin a_1 + L_2\sin(a_1+b), \qquad z = H + L_1\cos a_1 + L_2\cos(a_1+b)\;}
+\]
+$r$ is how far forward the tip is, $z$ its height above the paper ($z=0$ is on the paper).
+
+\subsection{Inverse: tip → angles, in four steps}
+Given a target at reach $r$ and height $z$:
+
+\begin{steps}
+\item \textbf{Distance from shoulder to tip.}  Let $\Delta z = z - H$ (negative: the tip is
+below the shoulder). Then $d = \sqrt{r^2 + \Delta z^2}$.
+\item \textbf{Elbow bend from the law of cosines.} The triangle has sides $L_1$, $L_2$, $d$, so
+\[ \cos b = \frac{d^2 - L_1^2 - L_2^2}{2\,L_1 L_2}. \]
+If the right-hand side is outside $[-1, 1]$, the point is too near or too far:
+\file{draw.py} reports \code{unreachable point}.
+\item \textbf{Shoulder lean.} Point the shoulder at the target, then back off by the angle the
+bent forearm adds:
+\[ a_1 = \operatorname{atan2}(r, \Delta z) - \operatorname{atan2}\!\big(L_2\sin b,\; L_1 + L_2\cos b\big). \]
+Taking the positive $b$ from $\arccos$ chooses the solution where the elbow bends forward,
+the only one this arm can physically make.
+\item \textbf{Back to servo angles:} shoulder $= 90 - a_1$, elbow $= E_0 + b$, and from above
+(next section) base $= 90 + k_\text{base}\cdot\operatorname{atan2}(y,x)$. If any of the three
+falls outside 0--180°, \file{draw.py} stops with \code{servo out of range}.
+\end{steps}
+
+\begin{pycode}[draw.py · Arm.angles]
+def angles(self, x, y, z):
+    r, dz = math.hypot(x, y), z - self.H
+    d = math.hypot(r, dz)
+    cb = (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2)          # step 2
+    if not -1 <= cb <= 1:
+        raise ValueError(f"unreachable point ...")
+    b = math.acos(cb)
+    a1 = math.atan2(r, dz) - math.atan2(L2 * math.sin(b), L1 + L2 * math.cos(b))  # step 3
+    return (90 + self.kbase * math.degrees(math.atan2(y, x)),   # base
+            90 - math.degrees(a1),                              # shoulder
+            self.E0 + math.degrees(b))                          # elbow
+\end{pycode}
+
+\section{Solving the unknown elbow offset \texorpdfstring{$E_0$}{E0}}\label{sec:e0}
+
+At the touch pose we know two things: the servo angles (55°, 165°), and that the tip is on
+the paper, $z=0$. Put $z=0$ into the forward height equation and solve for $a_1+b$:
+\[
+0 = H + L_1\cos a_1 + L_2\cos(a_1+b) \;\;\Longrightarrow\;\;
+a_1 + b = \arccos\!\left(\frac{-(H + L_1\cos a_1)}{L_2}\right).
+\]
+
+\begin{numbers}[WORKED EXAMPLE: THE REFERENCE ARM]
+\begin{tabular}{@{}l l@{}}
+Shoulder 55° gives & $a_1 = 90 - 55 = 35°$ \\
+Inside the arccos & $-(7.5 + 6\cos 35°)/13.5 = -(7.5+4.915)/13.5 = -0.9196$ \\
+So & $a_1 + b = \arccos(-0.9196) = 156.87°$, \; $b = 156.87 - 35 = 121.87°$ \\
+Elbow 165° gives & $E_0 = 165 - 121.87 = \mathbf{43.1°}$ \\
+Reach at that pose & $r = 6\sin 35° + 13.5\sin 156.87° = 3.44 + 5.30 = \mathbf{8.7\,cm}$ \\
+\end{tabular}
+
+\smallskip
+These are exactly the \code{E0=43.1  touch reach=8.7 cm} that \code{draw.py --dry} prints.
+\end{numbers}
+
+\section{The top view and \texorpdfstring{$k_\text{base}$}{kbase}}
+
+From above, a point $(x, y)$ on the paper ($x$ straight ahead, $y$ to the left) lies in
+direction $\operatorname{atan2}(y,x)$ from the base. The base servo faces straight ahead at 90°,
+so
+\[ \text{base°} = 90 + k_\text{base}\cdot \operatorname{atan2}(y, x)\ \text{(in degrees)}. \]
+$k_\text{base}=1$ assumes the servo turns exactly 1° per commanded degree. Cheap servos often
+don't; if your circle comes out oval side-to-side, nudge $k_\text{base}$ (Chapter~\ref{ch:calibrate}).
+
+% ----------------------------------------------------------------------------
+\chapter{Planning the drawing}\label{ch:plan}
+
+\begin{inshort}
+The line points straight out from the base so it can't bend; both strokes start in the air
+already moving; and the whole path is cut into 20\,ms steps with gentle starts and stops.
+\end{inshort}
+
+\section{Where the shapes go}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=1.08]
+  % reach band
+  \fill[ochre!8] (0,0) ++(-8:7.6) arc[start angle=-8,end angle=36,radius=7.6]
+     -- ++(36:3.4) arc[start angle=36,end angle=-8,radius=11] -- cycle;
+  \draw[rule,dashed] (-8:7.6) arc[start angle=-8,end angle=36,radius=7.6];
+  \draw[rule,dashed] (-8:11) arc[start angle=-8,end angle=36,radius=11];
+  \node[lbl,rotate=-80] at (-6:7.35) {7.6\,cm};
+  \node[lbl,rotate=-80] at (-6:11.25) {11\,cm};
+  % axes
+  \draw[-{Stealth},lead,line width=0.5pt] (0,0) -- (12.1,0) node[right,lbl]{$x$ (ahead)};
+  \draw[-{Stealth},lead,line width=0.5pt] (0,-0.6) -- (0,5.6) node[above,lbl]{$y$ (left)};
+  \filldraw[fill=graphite,draw=graphite] (0,0) circle (0.35);
+  \node[lbl,below=6pt] at (0,0) {base};
+  % line
+  \draw[graphite,dashed,line width=0.8pt] (11.4,0) -- (10.6,0);
+  \draw[graphite,line width=2.2pt] (10.6,0) -- (7.6,0);
+  \draw[-{Stealth[length=3mm]},vermilion,line width=1pt] (10.1,0.32) -- (8.1,0.32);
+  \node[lbl,above,text=vermilion] at (9.1,0.35) {drawn inward};
+  \fill[ochre] (11.4,0) circle (2.5pt);
+  \node[lbl,below] at (11.4,-0.1) {start in air};
+  \node[lbl,below] at (7.6,-0.1) {7.6}; \node[lbl,below] at (10.6,-0.1) {10.6};
+  % circle
+  \draw[graphite,line width=2.2pt] (8.832,3.5) circle (1.5);
+  \fill[graphite] (8.832,3.5) circle (1.3pt);
+  \node[lbl,anchor=north east] at (8.8,3.45) {(8.83, 3.5)};
+  \draw[graphite,dashed,line width=0.8pt] (10.332,2.7) -- (10.332,3.5);
+  \fill[ochre] (10.332,2.7) circle (2.5pt);
+  \fill[vermilion] (10.332,3.5) circle (2.5pt);
+  \draw[-{Stealth[length=3mm]},vermilion,line width=1pt]
+     (8.832,3.5) ++(10:1.85) arc[start angle=10,end angle=80,radius=1.85];
+  \node[lbl,text=vermilion,anchor=west] at (10.5,3.75) {lands here, goes CCW,\\380° then lifts};
+  % azimuth
+  \draw[dotted,lead] (0,0) -- (8.832,3.5);
+  \draw[ochre,line width=0.8pt] (2.2,0) arc[start angle=0,end angle=21.6,radius=2.2];
+  \node[lbl] at (2.75,0.5) {$\operatorname{atan2}(y,x)$};
+\end{tikzpicture}
+\caption{Plan view, to scale, in cm. The shaded band is where the pencil touches paper
+(7.6--11\,cm from the base). Orange dots: where each stroke starts, in the air. Red dot: where
+the circle's pencil lands.}
+\label{fig:plan}
+\end{figure}
+
+These are the numbers \file{draw.py} computes for the default arm (function \code{layout}):
+
+\begin{itemize}
+\item \textbf{Line:} on the $x$ axis from $x = 10.6$ to $x = 7.6$, i.e.\ 3\,cm long.
+\item \textbf{Circle:} radius 1.5, centre $(8.83, 3.5)$, so its nearest point is 8.0\,cm from
+the base and its farthest 11.0\,cm.
+\end{itemize}
+
+\textbf{Why as close as 7.6\,cm?} The nearer the pencil is to the base, the more the elbow has
+to fold, and it can't fold past about 180°. \code{min\_reach} searches outwards in 0.5\,mm steps for
+the first reach where the pencil can still be lifted 0.4\,cm straight up with every servo at least
+3° away from its end stop: 7.5\,cm on the reference arm. The line ends 1\,mm beyond that.
+The circle's centre is placed so that its nearest point is 0.4\,cm farther out than the line's
+end, with a 2\,cm gap sideways.
+
+\section{Three tricks that make the shapes accurate}
+
+\subsection{The line can't bend}
+The line lies on a ray from the base ($y = 0$), so the base servo stays at exactly 90° the
+whole time. From above, only the base can make a path curve sideways, so the line is
+\textbf{straight by construction}, even if every length you measured is a little wrong.
+Errors can only change how hard the pencil presses, not the line's shape.
+
+\subsection{Strokes start in the air, already moving}
+\begin{analogy}
+Landing a plane: you don't drop vertically onto the runway, you glide in already moving along
+it. A pencil that lands while moving has its gears already loaded in the drawing direction
+(see \term{backlash}, Section~\ref{sec:slack}), so the first millimetre is as clean as the rest.
+\end{analogy}
+
+Each stroke begins 0.8\,cm before its first point and 1.5\,cm up, and slants down onto the
+paper moving in the drawing direction. The circle goes 20° past its start (380° in total) so
+the join closes cleanly, then lifts off along its tangent.
+
+\subsection{Draw toward the cramped side}
+Near the base the arm has almost no room to lift (0.4\,cm), so nothing \emph{lands} there.
+The line is drawn \emph{inward}: the run-up happens beyond its far end where there's room,
+and at the near end the pencil only rises 0.4\,cm straight up. The circle starts on its far
+side for the same reason.
+
+\section{The path, segment by segment}
+
+\begin{center}
+\small
+\striped
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}c Y >{\ttfamily}l r@{}}
+\toprule
+\rowcolor{white}\thead{\#} & \thead{Segment} & \thead{\sffamily to point (x, y, z) cm} & \thead{speed} \\
+\midrule
+0 & start, in the air beyond the line & (11.4, 0, 1.5) & --- \\
+1 & glide down onto the far end of the line & (10.6, 0, −0.2) & 1.5\,cm/s \\
+2 & pause & --- & 0.14\,s \\
+3 & \textbf{the line}, inward & (7.6, 0, −0.2) & 3\,cm/s \\
+4 & pause, then lift straight up & (7.6, 0, 0.4) & 1.5\,cm/s \\
+5 & travel to behind the circle's start & (10.33, 2.7, 1.5) & 3\,cm/s \\
+6 & glide down along the tangent & (10.33, 3.5, −0.2) & 1.5\,cm/s \\
+7 & pause & --- & 0.14\,s \\
+8 & \textbf{the circle}, 380° counter-clockwise & arc, length 9.95\,cm & 3\,cm/s \\
+9 & lift off along the tangent & 0.8\,cm on, $z = 1.5$ & 1.5\,cm/s \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+$z = -0.2$ is not a typo: the pencil aims 2\,mm \emph{below} the paper. See Section~\ref{sec:press}.
+The pauses are 7 samples (\code{int(0.15 / 0.020)}), i.e.\ 0.14\,s.
+
+\section{Smooth timing: the minimum-jerk curve}
+
+Every segment is walked along with the same timing curve. With $u$ running from 0 to 1 over
+the segment,
+\[
+\boxed{\;\sigma(u) = 10u^3 - 15u^4 + 6u^5\;}
+\]
+is the fraction of the segment covered. It starts and ends with zero speed \emph{and} zero
+acceleration, the smoothest possible way to get from rest to rest. (``Jerk'' is the rate of change
+of acceleration; this curve keeps it as small as possible.)
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=pos,width=7.2cm,height=5cm,xmin=0,xmax=1,ymin=0,ymax=1.05,
+  axis lines=left,xlabel={time $u$},ylabel={distance covered},
+  every axis label/.style={font=\sffamily\scriptsize,text=lead},
+  tick label style={font=\sffamily\scriptsize,text=lead},axis line style={lead},
+  title={\sffamily\small position},legend style={font=\sffamily\scriptsize,draw=none,fill=none,at={(0.02,0.98)},anchor=north west}]
+  \addplot[rule,dashed,line width=1pt,domain=0:1] {x};
+  \addlegendentry{constant speed}
+  \addplot[ochre,line width=2pt,domain=0:1,samples=80] {10*x^3-15*x^4+6*x^5};
+  \addlegendentry{minimum jerk}
+\end{axis}
+\begin{axis}[at={(pos.east)},anchor=west,xshift=1.4cm,width=7.2cm,height=5cm,xmin=0,xmax=1,ymin=0,ymax=2.1,
+  axis lines=left,xlabel={time $u$},ylabel={speed ÷ average speed},
+  every axis label/.style={font=\sffamily\scriptsize,text=lead},
+  tick label style={font=\sffamily\scriptsize,text=lead},axis line style={lead},
+  title={\sffamily\small speed}]
+  \addplot[rule,dashed,line width=1pt] coordinates {(0,0) (0,1) (1,1) (1,0)};
+  \addplot[ochre,line width=2pt,domain=0:1,samples=80] {30*x^2*(1-x)^2};
+  \node[font=\sffamily\scriptsize,text=ochredeep] at (axis cs:0.5,1.99) {peak 1.875×};
+\end{axis}
+\end{tikzpicture}
+\caption{Constant speed (dashed) starts and stops instantly, which kicks the arm and makes it
+wobble. Minimum-jerk (orange) eases in and out; it peaks at 1.875× the average speed in the middle.}
+\label{fig:minjerk}
+\end{figure}
+
+\subsection{Sampling}
+A segment of length $L$ at average speed $v$ takes $L/v$ seconds and is cut into
+$n = \lceil L / (v \cdot 0.020) \rceil$ samples, one per 20\,ms. Sample $i$ is the point at
+$\sigma(i/n)$ of the way along. Each point is then converted to three joint angles. Result:
+\textbf{515 samples}, played back in \textbf{10.3\,s}.
+
+\begin{why}
+Why 20\,ms? A hobby servo reads a new position once every 20\,ms (its 50\,Hz frame). Sending
+positions faster is wasted; sending them slower makes the motion step.
+\end{why}
+
+% ----------------------------------------------------------------------------
+\chapter{Making cheap servos behave}\label{ch:servos}
+
+\begin{inshort}
+SG90 servos have about 1° of play and ignore tiny changes; the code works around both by
+moving briskly, by leaning each joint into its direction of travel, and by commanding
+positions finely enough.
+\end{inshort}
+
+\section{Dead band: why slow is not smoother}\label{sec:deadband}
+
+A servo ignores a change in its command smaller than its \term{dead band}, about 5--10\,µs of
+pulse width or roughly 0.5--1°. At 1.2\,cm/s (the old default) each joint changed by only
+1--2\,µs per sample. So a joint would sit still for several samples, then jump once the error
+grew past the dead band. The shoulder and elbow jumped at different moments, and the pencil
+bobbed up and down. At \textbf{3\,cm/s} every joint changes enough each frame to keep turning
+smoothly. Speed changes only the timing, never the shape (a test checks this).
+
+\section{Slack compensation}\label{sec:slack}
+
+\begin{analogy}
+Turning a loose steering wheel: when you reverse direction, the wheel turns a bit before the
+car responds. A servo's gears and dead band do the same. While a joint keeps moving one way it
+tracks well, but at the moment it reverses, it sits still until the play is taken up.
+\end{analogy}
+
+Around a circle each joint reverses twice per lap, and each of those stalls flattens one side,
+giving a square-ish circle. The fix: always command each joint \textbf{slack/2 further in its
+direction of travel}. At a reversal the offset swings to the other side over 3 samples (60\,ms).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=5.6cm,xmin=0,xmax=3.1416,ymin=-1,ymax=13,
+  axis lines=left,xlabel={time},ylabel={joint angle (°)},xtick=\empty,
+  every axis label/.style={font=\sffamily\scriptsize,text=lead},
+  tick label style={font=\sffamily\scriptsize,text=lead},axis line style={lead},
+  legend style={font=\sffamily\scriptsize,draw=none,fill=none,at={(1.0,0.0)},anchor=south east},
+  legend cell align=left]
+  \addplot[graphite,line width=1.2pt,domain=0:3.1416,samples=120] {10*sin(deg(x))};
+  \addlegendentry{wanted path}
+  \addplot[vermilion,line width=1.3pt,dashed,domain=0:3.1416,samples=160]
+    {x<1.5708 ? 10*sin(deg(x)) : min(10, 10*sin(deg(x))+3)};
+  \addlegendentry{servo without compensation: stuck at the top}
+  \addplot[ochre,line width=2pt,domain=0:3.1416,samples=200]
+    {10*sin(deg(x)) + (x<1.5708 ? 1.5 : (x<1.8708 ? 1.5-10*(x-1.5708) : -1.5))};
+  \addlegendentry{commanded with compensation}
+  \draw[{Stealth}-{Stealth},brass] (axis cs:0.9,8.1) -- (axis cs:0.9,9.6);
+  \node[font=\sffamily\scriptsize,text=brass,anchor=east] at (axis cs:0.88,8.85) {+slack/2};
+  \node[font=\sffamily\scriptsize,text=lead,anchor=south] at (axis cs:1.72,11.6) {reversal};
+  \draw[rule,dashed] (axis cs:1.5708,0) -- (axis cs:1.5708,11.6);
+\end{axis}
+\end{tikzpicture}
+\caption{One joint reversing direction. Slack exaggerated to 3° to make it visible (the real
+default is 0.75°). The red flat top is the flat side of an uncompensated circle. The orange
+command leads by half the slack, then swings across in 60\,ms right at the reversal.}
+\label{fig:slack}
+\end{figure}
+
+The algorithm in \code{compensate()}:
+\begin{steps}
+\item For every sample and every joint, find the direction of the \emph{next} real move
+(+1 or −1), looking ahead past samples where the joint stands still.
+\item Walk forward keeping an offset that moves toward $\text{direction}\times\text{slack}/2$, but by at
+most slack/3 per sample, so it takes 3 samples (60\,ms) to swing fully across.
+\item Add the offset to the joint's angle.
+\end{steps}
+
+Tuned on the reference arm: 0° gave flat sides, 1.5° gave little hooks, \textbf{0.75°} gave a
+round circle.
+
+\section{Pressure}\label{sec:press}
+
+The pencil aims \textbf{0.2\,cm below} the paper. The arm and claw are springy, so ``aiming
+below'' becomes a light, steady contact force that survives small height errors. At 0.4\,cm the
+friction made the pencil stick and slip (chatter).
+
+\section{Pulse resolution: why not the ESP32Servo library}\label{sec:pwm}
+
+A servo's angle is set by the width of a pulse sent every 20\,ms: 500\,µs = 0°, 2400\,µs = 180°.
+The ESP32 makes that pulse with its \term{LEDC} hardware, which divides the 20\,ms period into
+$2^\text{bits}$ steps. The number of bits decides how finely the angle can be set:
+
+\begin{center}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\thead{Driver} & \thead{bits} & \thead{one step} & \thead{one step in degrees} \\
+\midrule
+ESP32Servo 6.0.0 & 10 & $20000/1024 = 19.5$\,µs & \textcolor{vermilion}{\textbf{1.85°}} \\
+\file{arm\_serial} (LEDC direct) & 14 & $20000/16384 = 1.22$\,µs & \textcolor{verdigris}{\textbf{0.12°}} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=4.8cm,xmin=0,xmax=6,ymin=0,ymax=6.2,
+  axis lines=left,xlabel={angle asked for (°)},ylabel={angle produced (°)},
+  every axis label/.style={font=\sffamily\scriptsize,text=lead},
+  tick label style={font=\sffamily\scriptsize,text=lead},axis line style={lead},
+  legend style={font=\sffamily\scriptsize,draw=none,fill=none,at={(0.02,0.98)},anchor=north west},
+  legend cell align=left]
+  \addplot[vermilion,line width=1.4pt,domain=0:6,samples=700] {floor(x/1.8503)*1.8503};
+  \addlegendentry{10 bits: 1.85° stairs (the old jagged circle)}
+  \addplot[verdigris,line width=1.4pt,domain=0:6,samples=700] {floor(x/0.11565)*0.11565};
+  \addlegendentry{14 bits: 0.12° steps, finer than the servo's dead band}
+\end{axis}
+\end{tikzpicture}
+\caption{The same slow sweep through two pulse generators. With 10 bits every joint moves in
+2° jumps; that shook the arm, turned the circle into a polygon, and swung the pencil between
+5\,mm into the paper and off it.}
+\label{fig:pwm}
+\end{figure}
+
+The firmware converts a fractional angle into an LEDC duty value with no rounding in between:
+\[
+\text{µs} = 500 + \text{angle}\cdot\frac{1900}{180}, \qquad
+\text{duty} = \operatorname{round}\!\left(\text{µs}\cdot\frac{2^{14}\cdot 50}{10^6}\right).
+\]
+\textbf{Example:} 90° → $500 + 950 = 1450$\,µs → $1450 \times 16384 \times 50 / 10^6 = 1187.84$
+→ duty \textbf{1188} out of 16384.
+
+\section{The honest limit}
+
+About 1° of slack and dead zone remains, which is roughly \textbf{2\,mm at the pencil tip}.
+Expect ``clearly a circle'', not ``compass-perfect''.
+
+% ----------------------------------------------------------------------------
+\chapter{Inside the firmware}\label{ch:firmware}
+
+\begin{inshort}
+A loop reads characters until a newline, runs that one command to completion, and prints
+exactly one reply line.
+\end{inshort}
+
+\section{What the board remembers}
+
+\begin{center}
+\striped
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\small}l >{\ttfamily\small}l Y@{}}
+\toprule
+\rowcolor{white}\thead{Variable} & \thead{Start value} & \thead{Meaning} \\
+\midrule
+cur[4] & 90, 90, 90, 90 & Last commanded angle of each servo, fractional degrees. \\
+attached[4] & all false & Is this servo powered? \code{false} prints as \code{(off)}. \\
+msPerDeg & 15 & Speed of \code{M} moves: ms per degree of the largest move. Set by \code{V}. \\
+traj[6000][3] & --- & Trajectory buffer: base, shoulder, elbow per sample (72\,000 bytes). \\
+trajLen & 0 & How many samples are stored. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{A move (\texttt{M}), frame by frame}
+
+\begin{steps}
+\item Parse \code{pin:deg} pairs. An unknown pin or an angle outside 0--180 → \code{ERR bad pin/angle}.
+A claw angle below 40 is raised to 40.
+\item A servo that is not yet powered is attached and \textbf{jumps} straight to its target
+(its real position is unknown). This is the ``first move'' warning in Chapter~\ref{ch:parts}.
+\item Duration = biggest change × \code{msPerDeg}. E.g.\ moving 30° at \code{V 20} takes 600\,ms.
+\item Every 20\,ms, every moving servo is set to $\text{start} + (\text{target}-\text{start})\cdot\sigma(u)$:
+the same minimum-jerk curve as \file{draw.py}, Figure~\ref{fig:minjerk}.
+\item Reply with all four angles: \code{OK 18:90 19:90 21:90 22:45}.
+\end{steps}
+
+\section{Playback (\texttt{R})}
+
+\begin{ccode}[arm\_serial.ino · R]
+moveTo(target, want);        // glide to sample 0 with an M-style move
+delay(300);
+uint32_t t0 = millis();
+for (int k = 0; k < trajLen; k++) {
+  int32_t wait = (int32_t)(t0 + (uint32_t)k * ms - millis());
+  if (wait > 0) delay(wait);  // wait until sample k is DUE
+  for (int j = 0; j < 3; j++) { cur[j] = traj[k][j]; writeServo(j); }
+}
+\end{ccode}
+
+\begin{why}
+Each sample is scheduled against the \emph{start} time ($t_0 + k\cdot\text{ms}$), not ``20\,ms
+after the previous one''. Small delays therefore never add up, and a 10\,s drawing finishes at
+10\,s. \code{delay()} also lets the ESP32's operating system run, so long drawings don't trip
+its watchdog.
+\end{why}
+
+% ----------------------------------------------------------------------------
+\chapter{The serial server}\label{ch:server}
+
+\begin{inshort}
+\code{arm.py serve} keeps the port open, forwards only valid commands, and recovers by itself
+when USB replies go missing or the board drops off the bus.
+\end{inshort}
+
+\section{Start-up handshake}
+On start the server opens the port, which may reset the board. It then sends \code{P} up to
+10 times, one second apart, and accepts clients only after a real \code{OK} comes back. If none
+does: \code{Board ... is not answering}.
+
+\section{Only firmware commands get through}
+
+\begin{why}
+A web page in your browser can send an HTTP request to \code{127.0.0.1:47265}. Without a filter,
+a malicious page could make the arm move. So the server checks each line against the exact
+command grammar and \textbf{drops the connection at the first line that doesn't match}. An HTTP
+request's first line (\code{POST / HTTP/1.1}) never matches, so its body is never even read.
+\end{why}
+
+What is accepted, in words: \code{M} followed by one or more \code{pin:angle} pairs; \code{V}
+and 1--3 digits; \code{D} optionally with a pin; \code{P}; \code{B}; \code{A} with an index of up to
+4 digits and three angles; \code{R} and 1--3 digits. Single spaces only; angles may have decimals.
+
+\section{When replies go missing}
+
+On macOS with a CP2102, servo motion sometimes makes the open port go ``deaf'': the board still
+receives and executes commands, but its replies don't arrive until the port is reopened.
+Reopening does \emph{not} reset the board. The server handles it like this:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=6mm and 8mm,
+  dec/.style={diamond,aspect=2.1,draw=ochre,line width=1pt,fill=paper,font=\sffamily\small,
+    inner sep=1pt,align=center},
+  st/.style={box,text width=3.3cm},
+  ok/.style={box,fill=verdigris!12,draw=verdigris,text width=3.1cm}]
+  \node[st] (send) {clear stale input,\\send the command};
+  \node[dec,below=of send] (mr) {M or R?};
+  \node[st,below left=8mm and 2mm of mr] (q) {wait up to \textbf{2\,s}\\for a reply};
+  \node[dec,below=of q] (qg) {reply?};
+  \node[ok,below=of qg,xshift=-1.9cm] (qret) {return it};
+  \node[box,fill=vermilion!8,draw=vermilion,text width=3.2cm,below=of qg,xshift=1.9cm] (qto)
+    {reopen port, return \code{ERR timeout}; the client resends};
+  \node[st,below right=8mm and 2mm of mr] (m) {wait up to \textbf{3\,s}};
+  \node[dec,below=of m] (mg) {reply?};
+  \node[ok,below=of mg,xshift=1.9cm] (mret) {return it};
+  \node[st,below=of mg,xshift=-1.9cm] (probe) {reopen port,\\send \code{P}};
+  \node[st,below=of probe] (wait) {wait up to \textbf{600\,s}: the board answers \code{P} only
+    after the move ends};
+  \node[ok,right=of wait] (pret) {return that \code{OK} as the move's reply};
+  \draw[flow] (send) -- (mr);
+  \draw[flow] (mr) -| node[pos=0.25,above,lbl]{no} (q);
+  \draw[flow] (mr) -| node[pos=0.25,above,lbl]{yes} (m);
+  \draw[flow] (q) -- (qg);
+  \draw[flow] (qg) -| node[pos=0.3,above,lbl]{yes} (qret);
+  \draw[flow] (qg) -| node[pos=0.3,above,lbl]{no} (qto);
+  \draw[flow] (m) -- (mg);
+  \draw[flow] (mg) -| node[pos=0.3,above,lbl]{yes} (mret);
+  \draw[flow] (mg) -| node[pos=0.3,above,lbl]{no} (probe);
+  \draw[flow] (probe) -- (wait);
+  \draw[flow] (wait) -- (pret);
+\end{tikzpicture}
+\caption{How \code{\_exchange} in \file{arm.py} turns a lost reply into either a safe retry or
+a recovered answer. The server prints \code{reopening the serial port} each time.}
+\label{fig:recovery}
+\end{figure}
+
+\begin{analogy}
+You ask a colleague to file a long report and they nod, but you don't hear the ``done''. Rather
+than asking them to file it again, you leave a note on their desk saying ``tell me where things
+stand''. They read your note only after finishing the report, so their answer \emph{is} the
+``done'' you missed. That note is the \code{P} probe.
+\end{analogy}
+
+\section{Resending safely}
+
+Lost replies are rare (about 1 in 2000 lines on the reference arm), but an upload is 515 lines.
+The client side in \file{draw.py} therefore resends, and the protocol is designed so that's
+harmless:
+
+\begin{itemize}
+\item \code{A i ...} writes \textbf{slot} $i$ (and sets the count to $i+1$). Sending the same line
+twice writes the same slot twice: no duplicate, no gap. Each sample is tried up to 5 times.
+\item \code{M}, \code{V}, \code{P}, \code{B}, \code{D} set absolute state, so repeating them changes
+nothing. Each is tried up to 3 times.
+\item \code{R} is \textbf{never} resent: it would draw everything a second time.
+\end{itemize}
+
+\section{When the board disappears}
+
+If the USB device vanishes (unplugged, re-enumerated, re-flashed by another program), the
+server replies \code{ERR port lost}, prints \code{serial port lost ...; waiting for it to come
+back}, and retries opening the port every 0.5\,s for up to 30\,s. If the board reset along the
+way, its claw is now limp, which \file{draw.py}'s claw check catches before the next drawing.
+
+% ============================================================================
+\part{Reference}
+% ============================================================================
+
+\chapter{Serial command reference}\label{ch:commands}
+
+115200 baud, one command per line (\code{\textbackslash n} or \code{\textbackslash r} ends it).
+Every command gets exactly one reply, \code{OK ...} or \code{ERR ...}, sent \textbf{after any
+motion has finished}. Commands can be lower-case at the firmware, but \file{arm.py} only forwards
+upper-case.
+
+\newcommand{\cmdcard}[5]{% syntax, example, reply, description, errors
+\begin{tcolorbox}[enhanced,arc=2pt,boxrule=0.5pt,colframe=rule,colback=white,
+  left=8pt,right=8pt,top=5pt,bottom=5pt,before skip=6pt,after skip=6pt,
+  sidebyside,sidebyside align=top seam,lefthand width=4.1cm,segmentation style={draw=rule}]
+{\ttfamily\large\bfseries\color{ochredeep}#1}\\[3pt]
+{\small\sffamily\color{lead}e.g.}\enspace{\ttfamily\small #2}\\[2pt]
+{\small\sffamily\color{lead}reply}\enspace{\ttfamily\small\color{verdigris}#3}
+\tcblower
+\small #4\ifx&#5&\else\\[3pt]{\color{vermilion}\sffamily\scriptsize ERRORS}\enspace{\ttfamily\scriptsize #5}\fi
+\end{tcolorbox}}
+
+\cmdcard{M <pin>:<deg> ...}{M 19:80 21:120}{OK 18:90 19:80 21:120 22:45}
+{Move all listed servos together, smoothly, ending at the same moment. Angles may be fractional.
+Unlisted servos stay put. Claw angles below 40 become 40. A servo not yet powered jumps
+straight to its target.}
+{bad token, bad pin/angle}
+
+\cmdcard{V <ms>}{V 25}{OK speed 25 ms/deg}
+{Speed of \code{M} moves (and of the glide before \code{R}): milliseconds per degree of the
+largest move. Clamped to 1--100. Default 15.}{}
+
+\cmdcard{D [pin]}{D 22}{OK ... 22:45(off)}
+{Power off one servo, or all if no pin is given. The joint goes limp.}{}
+
+\cmdcard{P}{P}{OK 18:90 19:90 21:90 22:45}
+{Report all four angles, rounded to whole degrees. \code{(off)} marks an unpowered servo.}{}
+
+\cmdcard{B}{B}{OK cleared}{Empty the trajectory buffer (count = 0).}{}
+
+\cmdcard{A <i> <b> <s> <e>}{A 0 90.00 44.71 149.85}{OK 1}
+{Write sample $i$ (base, shoulder, elbow). $i$ may be at most the current count, so you can
+overwrite or append, never leave a gap. The count becomes $i+1$. Max 6000 samples.}
+{bad sample, bad index, buffer full, angle out of range}
+
+\cmdcard{R <ms>}{R 20}{OK 18:.. 19:.. 21:.. 22:..}
+{Glide (at \code{V} speed) to sample 0, wait 0.3\,s, then play every sample \code{<ms>} apart
+(clamped 5--200). The claw is not touched.}{empty}
+
+Any other first letter → \code{ERR unknown command}. On power-up the board prints
+\code{READY arm\_serial}.
+
+% ----------------------------------------------------------------------------
+\chapter{Command-line reference}\label{ch:cli}
+
+\section{\texttt{draw.py}}
+
+\begin{center}
+\small
+\striped
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l >{\ttfamily}l l Y@{}}
+\toprule
+\rowcolor{white}\thead{Option} & \thead{\sffamily Default} & \thead{Allowed} & \thead{What it means} \\
+\midrule
+--H & 7.5 & & cm, shoulder pivot height above the paper \\
+--L1 & 6 & & cm, shoulder pivot → elbow pivot \\
+--L2 & 13.5 & & cm, elbow pivot → pencil tip \\
+--touch S E & 55 165 & & servo angles where the tip just touches (base at 90) \\
+--kbase & 1.0 & & base servo scale; lower if the circle is too wide side-to-side \\
+--speed & 3 & 0.3--6 & cm/s pencil speed while drawing \\
+--slack & 0.75 & 0--5 & degrees of servo play compensated \\
+--press & 0.2 & 0--1 & cm the pencil aims below the paper \\
+--dry & off & & print the plan only; nothing moves \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Fixed constants in \file{draw.py}: sample period \code{DT} 20\,ms; \code{LINE\_LEN} 3\,cm;
+\code{CIRCLE\_D} 3\,cm; travel height \code{LIFT} 1.5\,cm; near-end lift \code{NEAR\_LIFT} 0.4\,cm;
+travel speed \code{V\_TRAVEL} 3\,cm/s (landings and lifts at half that); lead-in 0.8\,cm; overlap 20°.
+
+\section{\texttt{arm.py}}
+
+\begin{center}
+\small
+\striped
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l Y@{}}
+\toprule
+\rowcolor{white}\thead{Usage} & \thead{Meaning} \\
+\midrule
+arm.py serve & Start the server; auto-detect the board. \\
+arm.py serve --port P & Use port \code{P} (e.g.\ \code{COM3}, \code{/dev/cu.usbserial-0001}). \\
+arm.py "CMD" ["CMD" ...] & Send commands in order; \code{"sleep N"} waits N seconds locally. \\
+arm.py --help & Print the built-in help. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}
+\small
+\striped
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l >{\ttfamily}l Y@{}}
+\toprule
+\rowcolor{white}\thead{Environment variable} & \thead{\sffamily Default} & \thead{Effect} \\
+\midrule
+ARM\_SERIAL\_PORT & (auto) & Use this serial port instead of auto-detecting. \\
+ARM\_TCP\_PORT & 47265 & Local TCP port of the server. Set it the same in \emph{both} terminals. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Auto-detect} picks a port whose USB vendor ID is a known ESP32 USB chip: Silicon Labs
+CP210x (\code{0x10C4}), WCH CH340/CH9102 (\code{0x1A86}), FTDI (\code{0x0403}) or Espressif native
+USB (\code{0x303A}). On macOS it prefers \code{/dev/cu.*} over \code{/dev/tty.*}. Zero or several
+matches → it stops and lists every port it saw.
+
+\section{Timeouts in the server}
+\begin{center}
+\small
+\begin{tabular}{@{}>{\ttfamily}l r l@{}}
+\toprule
+\thead{Name} & \thead{Value} & \thead{Used for} \\
+\midrule
+QUICK\_TIMEOUT & 2\,s & reply to \code{A B D P V} \\
+PROBE\_AFTER & 3\,s & silence during \code{M}/\code{R} before probing \\
+MOVE\_TIMEOUT & 600\,s & longest wait for a move to finish \\
+reopen window & 30\,s & how long a vanished port may take to return \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ----------------------------------------------------------------------------
+\chapter{Troubleshooting}\label{ch:trouble}
+
+\begin{inshort}
+Find your symptom in the left column. Do the first fix first.
+\end{inshort}
+
+\newcommand{\trouble}[2]{\textbf{#1} & #2 \\}
+\newenvironment{troubletable}[1]{\section{#1}\small\striped
+  \tabularx{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.4cm} Y@{}}\toprule
+  \rowcolor{white}\thead{Symptom} & \thead{Cause → fix} \\\midrule}
+  {\bottomrule\endtabularx}
+
+\begin{troubletable}{Connecting}
+\trouble{\code{No ESP32-looking serial port found}}{Power-only USB cable, missing driver
+(Chapter~\ref{ch:install}), or an unknown chip → try another cable, install the driver, or pass \code{--port}.}
+\trouble{\code{Board ... is not answering}}{Firmware not flashed, or another program holds the
+port (Serial Monitor, a second server) → flash \file{arm\_serial}; close the other program.}
+\trouble{\code{Arm server isn't running}}{Start \code{uv run arm.py serve} in another terminal.}
+\trouble{\code{Can't listen on 127.0.0.1:47265}}{A server is already running → stop it, or set
+\code{ARM\_TCP\_PORT=47300} in \emph{both} terminals.}
+\trouble{Upload: port busy / \code{Resource busy}}{Stop \code{arm.py serve} first.}
+\trouble{Upload hangs at \code{Connecting....}}{Hold \key{BOOT} until writing starts.}
+\trouble{\code{xtensa\_config.h: No such file}}{Half-installed ESP32 core →
+\code{arduino-cli core uninstall esp32:esp32}, then install again, once.}
+\end{troubletable}
+
+\begin{troubletable}{While running}
+\trouble{Server prints \code{reopening the serial port}}{Normal during a drawing: a reply got
+lost and was recovered (Figure~\ref{fig:recovery}). If it happens a lot on quick commands, keep
+servo wires away from the USB cable and avoid USB hubs.}
+\trouble{\code{serial port lost ...; waiting for it to come back}}{The board dropped off USB →
+reconnect within 30\,s. If it was re-flashed with another sketch, flash \file{arm\_serial} again.}
+\trouble{Arm goes limp after a while}{The board reset: USB unplugged or a servo stall browned it
+out → use a separate 5\,V supply with a shared ground.}
+\trouble{\code{stopped: the claw isn't powered}}{A reset left the claw limp → \code{uv run arm.py "M 22:45"}.
+If the pencil now sits at a different height, redo the touch pose.}
+\trouble{Claw servo gets hot}{Squeezing too hard → \code{M 22:110} to open; use a thicker pencil.}
+\end{troubletable}
+
+\begin{troubletable}{Drawing quality}
+\trouble{Arm shakes; circle jagged with gaps}{Old firmware with 1.85° steps (Section~\ref{sec:pwm})
+→ flash the current \file{arm\_serial}.}
+\trouble{Pencil tips sideways, slides up, lines faint}{Claw unpowered → grip with \code{M 22:45}.}
+\trouble{Pencil chatters or bobs up and down}{Dead band at low speed (Section~\ref{sec:deadband})
+→ keep \code{--speed} at 3 or more; lower \code{--press}.}
+\trouble{Circle square-ish / with hooks}{\code{--slack} too low / too high → ±0.25.}
+\trouble{Circle oval}{\code{--kbase} (side-to-side) or lengths (front-to-back) → Chapter~\ref{ch:calibrate}.}
+\trouble{\code{servo out of range} / \code{unreachable point}}{Measurements don't fit the touch
+pose → re-measure H, L1, L2 and find the touch pose again.}
+\end{troubletable}
+
+% ----------------------------------------------------------------------------
+\chapter{Development and tests}\label{ch:dev}
+
+\begin{inshort}
+75 tests check the maths, the protocol and the firmware source without any hardware; CI runs them
+on macOS, Windows and Linux and compiles both sketches.
+\end{inshort}
+
+\begin{terminal}[development]
+$ uv run --group dev pytest           # no hardware needed
+$ uv run --group dev ruff check .     # lint
+$ uv run --group dev ruff format .    # format
+$ arduino-cli compile --fqbn esp32:esp32:esp32 firmware/arm_serial
+\end{terminal}
+
+\section{What the tests prove}
+
+\begin{center}
+\small
+\striped
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}l Y@{}}
+\toprule
+\rowcolor{white}\thead{File} & \thead{Each test proves that...} \\
+\midrule
+test\_kinematics.py & inverse then forward kinematics returns the same point; the touch
+pose really is on the paper; every sample is within servo range; the line is perfectly
+straight and the circle round; motion is smooth; impossible geometry is rejected; speed changes
+timing but not shape; slack compensation leads each joint in its direction of travel; the
+drawing sits close to the base and on the paper; the default arm keeps every joint off its end
+stops. \\
+test\_protocol.py & the server accepts exactly the firmware's commands and rejects everything
+else; everything \file{draw.py} sends is valid; an upload survives lost lines without duplicates
+or gaps, and gives up on a dead link; a healthy port is kept; a lost move reply is recovered by
+the probe; a quick command on a deaf port gets a fresh port; a vanished device reports
+\code{port lost} and carries on; drawing refuses an unpowered claw. \\
+test\_firmware.py & the PWM step is finer than the servo dead band; servo output doesn't go
+through ESP32Servo; the firmware's duty formula matches the angle. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Continuous integration}
+On every push and pull request (\file{.github/workflows/ci.yml}): lint, format check, tests and
+\code{draw.py --dry} on Ubuntu, macOS and Windows; and a firmware job that installs
+\code{esp32:esp32@4.0.0} with \code{ESP32Servo@6.0.0} and compiles both sketches.
+
+\begin{careful}
+\textbf{Tested on real hardware:} macOS (Apple Silicon), ESP32-WROOM-32 (CP2102), SG90 servos.
+The Windows and Linux steps use the same tools and the Python side is checked by CI there, but
+they have not been run with a physical arm yet.
+\end{careful}
+
+\section{Project layout}
+\begin{terminal}[tree]
+.
+|-- arm.py                  serial server + command-line client
+|-- draw.py                 inverse kinematics + line/circle trajectory
+|-- firmware/
+|   |-- arm_serial/         main ESP32 firmware (4 servos, trajectory playback)
+|   `-- servo_test/         single-servo sweep on GPIO 13
+|-- tests/                  hardware-free tests
+|-- docs/manual/            this manual (manual.tex)
+`-- pyproject.toml          uv project, ruff + pytest config
+\end{terminal}
+
+% ============================================================================
+\appendix
+
+\chapter{Glossary}\label{app:glossary}
+
+\newcommand{\gloss}[2]{\textbf{\color{ochredeep}#1}\enspace #2\par\smallskip}
+
+\gloss{Backlash / slack}{The free play in a servo's gears plus its dead band. When a joint
+reverses, it doesn't move until the play is used up (Section~\ref{sec:slack}).}
+\gloss{Base, shoulder, elbow, claw}{The four joints, on GPIO 18, 19, 21 and 22.}
+\gloss{Dead band}{The smallest change in pulse width a servo responds to: about 5--10\,µs,
+or 0.5--1°, on an SG90.}
+\gloss{DTR / RTS reset}{Two USB-serial control lines wired to the ESP32's reset and boot pins.
+Opening the port toggles them, which restarts the board.}
+\gloss{Duty}{The LEDC number that sets the pulse width: how many of the 16384 steps of a 20\,ms
+period the pulse stays high.}
+\gloss{$E_0$}{The elbow servo reading at which the forearm would point straight along the upper
+arm. Found from the touch pose (Section~\ref{sec:e0}).}
+\gloss{Frame}{One 20\,ms servo period. Servos take one new position per frame.}
+\gloss{Inverse kinematics}{Computing joint angles from a desired tip position (Chapter~\ref{ch:kin}).}
+\gloss{$k_\text{base}$}{Scale from ``degrees of direction on the paper'' to ``degrees commanded to the base servo''.}
+\gloss{Lead-in}{The in-air approach before a stroke, already moving in the drawing direction.}
+\gloss{LEDC}{The ESP32's hardware pulse generator, used here at 14 bits.}
+\gloss{Minimum jerk}{A timing curve, $10u^3-15u^4+6u^5$, that starts and stops with zero speed and acceleration.}
+\gloss{Reach $r$}{Horizontal distance from the base axis to the pencil tip.}
+\gloss{Sample}{One stored (base, shoulder, elbow) triple. The default drawing has 515.}
+\gloss{Stall}{A servo pushing against something it can't move. It draws heavy current and heats up.}
+\gloss{Touch pose}{Shoulder and elbow angles at which the pencil just touches the paper, base at 90.}
+\gloss{Trajectory}{The whole list of samples, played back at a fixed rate.}
+
+% ----------------------------------------------------------------------------
+\chapter{Quick reference card}\label{app:card}
+
+\begin{tcolorbox}[enhanced,arc=3pt,boxrule=1pt,colframe=ochre,colback=paper,left=10pt,right=10pt,top=8pt,bottom=8pt]
+\small
+\begin{minipage}[t]{0.48\linewidth}
+{\sffamily\bfseries\color{ochredeep}EVERY SESSION}
+\begin{steps}[itemsep=2pt]
+\item \code{uv run arm.py serve} \hfill (terminal 1)
+\item \code{uv run arm.py "M 22:45"} \hfill (grip)
+\item \code{uv run draw.py --dry}
+\item \code{uv run draw.py}
+\end{steps}
+
+\medskip
+{\sffamily\bfseries\color{ochredeep}PINS}\\
+\begin{tabular}{@{}ll@{}}
+18 base & 90 = ahead \\
+19 shoulder & lower = forward \\
+21 elbow & higher = down \\
+22 claw & lower = close, ≥\,40 \\
+\end{tabular}
+
+\medskip
+{\sffamily\bfseries\color{ochredeep}FLASH}\\
+{\ttfamily\scriptsize arduino-cli upload --fqbn esp32:esp32:esp32\\ -p PORT firmware/arm\_serial}\\
+Stop the server first; hold \key{BOOT} if stuck.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+{\sffamily\bfseries\color{ochredeep}COMMANDS}\\
+\begin{tabular}{@{}>{\ttfamily}l l@{}}
+M pin:deg .. & smooth move \\
+V ms & ms per degree \\
+D [pin] & power off \\
+P & report angles \\
+B & clear buffer \\
+A i b s e & set sample i \\
+R ms & play buffer \\
+\end{tabular}
+
+\medskip
+{\sffamily\bfseries\color{ochredeep}TUNING}\\
+\begin{tabular}{@{}l >{\ttfamily}l@{}}
+too wide sideways & --kbase − \\
+faint far end & --L2 + \\
+digs in far end & --L2 − \\
+faint everywhere & --press + \\
+chatters & --press − \\
+flat sides & --slack + \\
+little hooks & --slack − \\
+\end{tabular}
+\end{minipage}
+
+\medskip
+{\color{vermilion}\sffamily\bfseries SAFETY}\enspace Claw never below 40° · hands clear on the
+first move after a reset · servos on their own 5\,V supply with a shared ground.
+\end{tcolorbox}
+
+\end{document}
